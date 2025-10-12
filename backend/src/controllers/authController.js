@@ -50,8 +50,8 @@ export const register = async (req, res, next) => {
 
     // Create user in database
     const userResult = await pool.query(
-      `INSERT INTO users (email, password, full_name, gender, mobile_no, signup_type, is_mo_verified, is_mail_verified)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, email, full_name, gender, mobile_no, signup_type, is_mo_verified, is_mail_verified`,
+      `INSERT INTO users (email, password, full_name, gender, mobile_no, signup_type, is_mobile_verified, is_email_verified)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, email, full_name, gender, mobile_no, signup_type, is_mobile_verified, is_email_verified`,
       [email, hashedPassword, full_name, gender.toUpperCase(), mobile_no, signup_type, false, false]
     )
 
@@ -93,7 +93,7 @@ export const login = async (req, res, next) => {
 
     // Find user in database
     const userResult = await pool.query(
-      'SELECT id, email, password, full_name, gender, mobile_no, is_mo_verified, is_mail_verified FROM users WHERE email = $1',
+      'SELECT id, email, password, full_name, gender, mobile_no, is_mobile_verified, is_email_verified FROM users WHERE email = $1',
       [email]
     )
 
@@ -154,7 +154,7 @@ export const verifyEmail = async (req, res, next) => {
 
         // Update user email verification status
         await pool.query(
-          'UPDATE users SET is_mail_verified = true WHERE id = $1',
+          'UPDATE users SET is_email_verified = true WHERE id = $1',
           [uid]
         )
 
@@ -203,7 +203,7 @@ export const verifyMobile = async (req, res, next) => {
     // For now, we'll simulate OTP verification
     if (otp === '123456') { // This should be replaced with actual Firebase OTP verification
       await pool.query(
-        'UPDATE users SET is_mo_verified = true WHERE mobile_no = $1',
+        'UPDATE users SET is_mobile_verified = true WHERE mobile_no = $1',
         [mobile_no]
       )
 

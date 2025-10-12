@@ -1,0 +1,310 @@
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit'
+import { authAPI } from '../../api/auth'
+import { firebaseAuth } from '../../services/firebaseAuth'
+
+// Async thunks
+export const registerUser = createAsyncThunk(
+  'auth/registerUser',
+  async (userData, { rejectWithValue }) => {
+    try {
+      console.log('📤 Sending registration data:', userData)
+
+      // 1. Create Firebase user first
+      const firebaseUser = await firebaseAuth.createUser(userData.email, userData.password)
+      console.log('✅ Firebase user created:', firebaseUser.uid)
+
+      // 2. Send email verification
+      await firebaseAuth.sendEmailVerification(firebaseUser)
+      console.log('✅ Email verification sent')
+
+      // 3. Create user in your backend database
+      try {
+        const response = await authAPI.register(userData)
+
+        return {
+          ...response.data,
+          firebaseUser: {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            emailVerified: firebaseUser.emailVerified
+          }
+        }
+      } catch (backendError) {
+        // If backend fails but Firebase user was created, we need to handle this
+        console.warn('⚠️ Backend registration failed, but Firebase user was created:', backendError.message)
+
+        // Check if it's a "user already exists" error
+        if (backendError.response?.data?.message?.includes('already exists')) {
+          // User already exists in database, but Firebase user was created
+          // We need to delete the Firebase user since database user already exists
+          try {
+            await firebaseAuth.signOut()
+            console.log('✅ Firebase user signed out due to duplicate')
+          } catch (firebaseError) {
+            console.warn('⚠️ Could not sign out Firebase user:', firebaseError.message)
+          }
+
+          return {
+            success: true,
+            message: 'User already exists. Please try logging in.',
+            firebaseUser: null
+          }
+        }
+
+        // If it's a different error, re-throw it
+        throw backendError
+      }
+    } catch (error) {
+      console.error('❌ Registration error:', error)
+      return rejectWithValue(error.message || 'Registration failed')
+    }
+  }
+)
+
+export const loginUser = createAsyncThunk(
+  'auth/loginUser',
+  async (credentials, { rejectWithValue }) => {
+    try {
+      console.log('📤 Attempting login:', credentials.email)
+
+      // 1. Try to get user data from your backend first
+      const response = await authAPI.login(credentials)
+      console.log('✅ Backend login successful')
+      console.log('📋 Login response structure:', {
+        hasData: !!response.data,
+        hasUser: !!response.data?.user,
+        hasToken: !!response.data?.token,
+        responseKeys: Object.keys(response.data || {}),
+        fullResponse: response.data
+      })
+
+      // 2. Try to sign in with Firebase (optional - for enhanced features)
+      try {
+        const firebaseUser = await firebaseAuth.signIn(credentials.email, credentials.password)
+        console.log('✅ Firebase sign in successful:', firebaseUser.uid)
+
+        return {
+          ...response.data,
+          firebaseUser: {
+            uid: firebaseUser.uid,
+            email: firebaseUser.email,
+            emailVerified: firebaseUser.emailVerified
+          }
+        }
+      } catch (firebaseError) {
+        console.warn('⚠️ Firebase login failed, but backend login successful:', firebaseError.message)
+        // Continue with backend-only login
+        return {
+          ...response.data,
+          firebaseUser: null
+        }
+      }
+    } catch (error) {
+      console.error('❌ Login error:', error)
+      return rejectWithValue(error.message || 'Login failed')
+    }
+  }
+)
+
+export const verifyEmail = createAsyncThunk(
+  'auth/verifyEmail',
+  async (token, { rejectWithValue }) => {
+    try {
+      const response = await authAPI.verifyEmail(token)
+      return response.data
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Email verification failed')
+    }
+  }
+)
+
+export const verifyMobile = createAsyncThunk(
+  'auth/verifyMobile',
+  async (otpData, { rejectWithValue }) => {
+    try {
+      const response = await authAPI.verifyMobile(otpData)
+      return response.data
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Mobile verification failed')
+    }
+  }
+)
+
+export const logoutUser = createAsyncThunk(
+  'auth/logoutUser',
+  async (_, { rejectWithValue }) => {
+    try {
+      // Sign out from Firebase
+      await firebaseAuth.signOut()
+      console.log('✅ Firebase sign out successful')
+
+      // Clear local storage
+      localStorage.removeItem('token')
+
+      return { success: true }
+    } catch (error) {
+      console.error('❌ Logout error:', error)
+      return rejectWithValue(error.message || 'Logout failed')
+    }
+  }
+)
+
+// Initialize auth state from localStorage
+export const initializeAuth = createAsyncThunk(
+  'auth/initializeAuth',
+  async (_, { rejectWithValue }) => {
+    try {
+      const token = localStorage.getItem('token')
+      if (!token) {
+        return { user: null, token: null, isAuthenticated: false }
+      }
+
+      // Validate token by making a request to get user profile
+      // For now, we'll just return the token - in a real app you'd validate it
+      console.log('🔑 Token found in localStorage:', token.substring(0, 20) + '...')
+      return { token, isAuthenticated: true }
+    } catch (error) {
+      console.error('❌ Auth initialization error:', error)
+      localStorage.removeItem('token')
+      return rejectWithValue('Invalid token')
+    }
+  }
+)
+
+const initialState = {
+  user: null,
+  token: localStorage.getItem('token'),
+  isAuthenticated: !!localStorage.getItem('token'),
+  loading: false,
+  error: null,
+}
+
+const authSlice = createSlice({
+  name: 'auth',
+  initialState,
+  reducers: {
+    logout: (state) => {
+      state.user = null
+      state.token = null
+      state.isAuthenticated = false
+      localStorage.removeItem('token')
+    },
+    clearError: (state) => {
+      state.error = null
+    },
+    setUser: (state, action) => {
+      state.user = action.payload
+      state.isAuthenticated = true
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      // Register
+      .addCase(registerUser.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(registerUser.fulfilled, (state, action) => {
+        state.loading = false
+        state.user = action.payload.user
+      })
+      .addCase(registerUser.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+      // Login
+      .addCase(loginUser.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(loginUser.fulfilled, (state, action) => {
+        state.loading = false
+        state.user = action.payload.data?.user || action.payload.user
+        state.token = action.payload.data?.token || action.payload.token
+        state.isAuthenticated = true
+        const token = action.payload.data?.token || action.payload.token
+        if (token) {
+          localStorage.setItem('token', token)
+          console.log('💾 Token stored in localStorage:', token.substring(0, 20) + '...')
+        }
+        console.log('🔧 Login fulfilled - State updated:', {
+          user: !!state.user,
+          token: !!state.token,
+          isAuthenticated: state.isAuthenticated
+        })
+      })
+      .addCase(loginUser.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+      // Verify Email
+      .addCase(verifyEmail.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(verifyEmail.fulfilled, (state, action) => {
+        state.loading = false
+        if (state.user) {
+          state.user.is_email_verified = true
+        }
+      })
+      .addCase(verifyEmail.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+      // Verify Mobile
+      .addCase(verifyMobile.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(verifyMobile.fulfilled, (state, action) => {
+        state.loading = false
+        if (state.user) {
+          state.user.is_mobile_verified = true
+        }
+      })
+      .addCase(verifyMobile.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+      // Logout
+      .addCase(logoutUser.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.loading = false
+        state.user = null
+        state.token = null
+        state.isAuthenticated = false
+      })
+      .addCase(logoutUser.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+      })
+      // Initialize Auth
+      .addCase(initializeAuth.pending, (state) => {
+        state.loading = true
+        state.error = null
+      })
+      .addCase(initializeAuth.fulfilled, (state, action) => {
+        state.loading = false
+        state.token = action.payload.token
+        state.isAuthenticated = action.payload.isAuthenticated
+        if (!action.payload.isAuthenticated) {
+          state.user = null
+        }
+      })
+      .addCase(initializeAuth.rejected, (state, action) => {
+        state.loading = false
+        state.error = action.payload
+        state.user = null
+        state.token = null
+        state.isAuthenticated = false
+        localStorage.removeItem('token')
+      })
+  },
+})
+
+export const { logout, clearError, setUser } = authSlice.actions
+export default authSlice.reducer

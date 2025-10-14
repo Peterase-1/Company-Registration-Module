@@ -106,11 +106,17 @@ export const getCompanyProfile = async (req, res, next) => {
       description: company.about_company,
       address: company.address,
       social_links: company.social_links,
-      logo_url: company.company_logo_url,
-      banner_url: company.company_banner_url,
+      logo_url: company.logo_url,
+      banner_url: company.banner_url,
       created_at: company.created_at,
       updated_at: company.updated_at
     }
+
+    console.log('🔍 Backend - Company data being returned:', {
+      logo_url: company.logo_url,
+      banner_url: company.banner_url,
+      company_name: company.company_name
+    })
 
     res.json({
       success: true,
@@ -154,8 +160,8 @@ export const updateCompanyProfile = async (req, res, next) => {
         company_website = $6,
         address = $7,
         social_links = $8,
-        company_logo_url = $9,
-        company_banner_url = $10,
+        logo_url = $9,
+        banner_url = $10,
         updated_at = CURRENT_TIMESTAMP 
        WHERE owner_id = $1 RETURNING *`,
       [
@@ -183,8 +189,8 @@ export const updateCompanyProfile = async (req, res, next) => {
       description: company.about_company,
       address: company.address,
       social_links: company.social_links,
-      logo_url: company.company_logo_url,
-      banner_url: company.company_banner_url,
+      logo_url: company.logo_url,
+      banner_url: company.banner_url,
       created_at: company.created_at,
       updated_at: company.updated_at
     }
@@ -236,7 +242,7 @@ export const uploadLogo = async (req, res, next) => {
 
     // Update company profile with logo URL
     await pool.query(
-      'UPDATE company_profile SET company_logo_url = $1, updated_at = CURRENT_TIMESTAMP WHERE owner_id = $2',
+      'UPDATE company_profile SET logo_url = $1, updated_at = CURRENT_TIMESTAMP WHERE owner_id = $2',
       [logoUrl, owner_id]
     )
 
@@ -245,7 +251,7 @@ export const uploadLogo = async (req, res, next) => {
       message: 'Logo uploaded successfully',
       data: {
         logo_url: logoUrl,
-        company_logo_url: logoUrl
+        logo_url: logoUrl
       }
     })
   } catch (error) {
@@ -300,12 +306,12 @@ export const uploadImage = async (req, res, next) => {
     // Update company profile with image URL based on type
     if (imageType === 'banner') {
       await pool.query(
-        'UPDATE company_profile SET company_banner_url = $1, updated_at = CURRENT_TIMESTAMP WHERE owner_id = $2',
+        'UPDATE company_profile SET banner_url = $1, updated_at = CURRENT_TIMESTAMP WHERE owner_id = $2',
         [imageUrl, owner_id]
       )
     } else {
       await pool.query(
-        'UPDATE company_profile SET company_logo_url = $1, updated_at = CURRENT_TIMESTAMP WHERE owner_id = $2',
+        'UPDATE company_profile SET logo_url = $1, updated_at = CURRENT_TIMESTAMP WHERE owner_id = $2',
         [imageUrl, owner_id]
       )
     }
@@ -360,7 +366,7 @@ export const uploadBanner = async (req, res, next) => {
 
     // Update company profile with banner URL
     await pool.query(
-      'UPDATE company_profile SET company_banner_url = $1, updated_at = CURRENT_TIMESTAMP WHERE owner_id = $2',
+      'UPDATE company_profile SET banner_url = $1, updated_at = CURRENT_TIMESTAMP WHERE owner_id = $2',
       [bannerUrl, owner_id]
     )
 
@@ -369,7 +375,7 @@ export const uploadBanner = async (req, res, next) => {
       message: 'Banner uploaded successfully',
       data: {
         banner_url: bannerUrl,
-        company_banner_url: bannerUrl
+        banner_url: bannerUrl
       }
     })
   } catch (error) {

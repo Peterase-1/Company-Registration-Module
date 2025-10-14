@@ -13,16 +13,16 @@ import CompanyRegistration from './pages/CompanyRegistration'
 import UpdateCompanyProfile from './pages/UpdateCompanyProfile'
 import Success from './pages/Success'
 import TestLogin from './pages/TestLogin'
+import EmailVerification from './pages/EmailVerification'
 
 // Components
 import ProtectedRoute from './components/ProtectedRoute'
-import AuthProvider from './components/AuthProvider'
 
 function App() {
   const { isAuthenticated } = useSelector((state) => state.auth)
 
   return (
-    <AuthProvider>
+    <>
       <Container maxWidth="lg">
         <Routes>
           {/* Public Routes */}
@@ -37,6 +37,10 @@ function App() {
           <Route
             path="/test-login"
             element={<TestLogin />}
+          />
+          <Route
+            path="/verify-email"
+            element={<EmailVerification />}
           />
 
           {/* Protected Routes */}
@@ -97,7 +101,7 @@ function App() {
         draggable
         pauseOnHover
       />
-    </AuthProvider>
+    </>
   )
 }
 

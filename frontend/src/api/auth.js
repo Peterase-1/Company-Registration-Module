@@ -44,8 +44,24 @@ export const authAPI = {
   // Verify email
   verifyEmail: (token) => api.get(`/auth/verify-email?token=${token}`),
 
+  // Send OTP to mobile
+  sendMobileOTP: (mobileData) => api.post('/auth/send-otp', mobileData),
+
   // Verify mobile
   verifyMobile: (otpData) => api.post('/auth/verify-mobile', otpData),
+
+  // Get user profile
+  getUserProfile: () => api.get('/auth/profile'),
+
+  // Update user profile
+  updateUserProfile: (userData) => api.put('/auth/profile', userData),
+
+  // Upload profile picture
+  uploadProfilePicture: (formData) => api.post('/auth/profile-picture', formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
+    },
+  }),
 }
 
 export default api

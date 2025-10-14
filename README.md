@@ -1,232 +1,242 @@
-# Company Registration Module
+# Company Registration & Verification Module
 
-A full-stack web application for company registration and profile management, built with React, Node.js, and PostgreSQL.
-
-## 🚀 Features
-
-- **User Authentication**: Firebase-based email/password authentication with mobile OTP verification
-- **Multi-step Company Registration**: Beautiful multi-step form matching Figma designs
-- **Company Profile Management**: Complete CRUD operations for company profiles
-- **Image Upload**: Logo and banner upload with Cloudinary integration
-- **Responsive Design**: Mobile-first design with Material-UI components
-- **Security**: JWT authentication, input validation, and secure headers
-
-## 🛠️ Tech Stack
-
-### Frontend
-- **React 19** with Vite
-- **Material-UI** for components
-- **Redux Toolkit** for state management
-- **React Hook Form** for form handling
-- **React Router** for navigation
-- **React Toastify** for notifications
-
-### Backend
-- **Node.js** with Express
-- **PostgreSQL** database
-- **Firebase** for authentication
-- **Cloudinary** for image storage
-- **JWT** for session management
-- **Multer** for file uploads
-
-## 📋 Prerequisites
-
-- Node.js (v18 or higher)
-- PostgreSQL (v15 or higher)
-- Firebase project
-- Cloudinary account
+A comprehensive full-stack application for company registration, profile management, and verification system with Firebase authentication, PostgreSQL database, and Cloudinary image storage.
 
 ## 🚀 Quick Start
 
-### 1. Clone and Install Dependencies
+### Prerequisites
+- Node.js 18+
+- PostgreSQL 15+
+- Firebase Project
+- Cloudinary Account
 
-```bash
-# Install backend dependencies
-cd backend
-npm install
+### Installation
 
-# Install frontend dependencies
-cd ../frontend
-npm install
-```
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd company-registration-module
+   ```
 
-### 2. Database Setup
+2. **Install dependencies**
+   ```bash
+   # Frontend
+   cd frontend
+   npm install
+   
+   # Backend
+   cd ../backend
+   npm install
+   ```
 
-```bash
-# Create PostgreSQL database
-createdb company_registration
+3. **Environment Setup**
+   ```bash
+   # Copy environment files
+   cp backend/env.example backend/.env
+   
+   # Configure your environment variables
+   # See docs/setup/ for detailed setup guides
+   ```
 
-# Import the database schema
-psql -d company_registration -f backend/database/company_db.sql
-```
+4. **Database Setup**
+   ```bash
+   # Run the database setup script
+   node backend/database/company_db.sql
+   ```
 
-### 3. Environment Configuration
-
-Create `.env` files in both `backend/` and `frontend/` directories:
-
-#### Backend `.env`
-```env
-# Database
-DB_HOST=localhost
-DB_PORT=5432
-DB_NAME=company_registration
-DB_USER=postgres
-DB_PASSWORD=your_password
-
-# Server
-PORT=5000
-NODE_ENV=development
-
-# JWT
-JWT_SECRET=your_jwt_secret_key
-JWT_EXPIRES_IN=90d
-
-# Firebase
-FIREBASE_PROJECT_ID=your_project_id
-FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\nYOUR_PRIVATE_KEY\n-----END PRIVATE KEY-----\n"
-FIREBASE_CLIENT_EMAIL=your_client_email
-
-# Cloudinary
-CLOUDINARY_CLOUD_NAME=your_cloud_name
-CLOUDINARY_API_KEY=your_api_key
-CLOUDINARY_API_SECRET=your_api_secret
-```
-
-#### Frontend `.env`
-```env
-VITE_API_URL=http://localhost:5000
-VITE_FIREBASE_API_KEY=your_firebase_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_project.firebaseapp.com
-VITE_FIREBASE_PROJECT_ID=your_project_id
-```
-
-### 4. Start the Application
-
-```bash
-# Start backend server
-cd backend
-npm run dev
-
-# Start frontend server (in a new terminal)
-cd frontend
-npm run dev
-```
-
-The application will be available at:
-- Frontend: http://localhost:5173
-- Backend API: http://localhost:5000
+5. **Start Development**
+   ```bash
+   # Backend (Terminal 1)
+   cd backend
+   npm run dev
+   
+   # Frontend (Terminal 2)
+   cd frontend
+   npm run dev
+   ```
 
 ## 📁 Project Structure
 
 ```
 company-registration-module/
-├── backend/
+├── frontend/                 # React frontend application
 │   ├── src/
-│   │   ├── controllers/     # API route handlers
-│   │   ├── middleware/      # Authentication, validation
-│   │   ├── routes/         # API routes
-│   │   ├── config/         # Database, Firebase, Cloudinary
-│   │   ├── utils/          # JWT, helpers
-│   │   └── server.js       # Main server file
-│   ├── database/           # SQL schema files
-│   └── uploads/            # Local file storage
-├── frontend/
+│   │   ├── components/      # Reusable UI components
+│   │   ├── pages/           # Page components
+│   │   ├── store/           # Redux store and slices
+│   │   ├── api/             # API service functions
+│   │   ├── utils/           # Utility functions
+│   │   └── styles/          # Global styles
+│   ├── tests/               # Frontend tests
+│   └── package.json
+├── backend/                 # Node.js backend API
 │   ├── src/
-│   │   ├── components/     # Reusable components
-│   │   ├── pages/          # Page components
-│   │   ├── store/          # Redux store
-│   │   ├── api/            # API service functions
-│   │   └── styles/         # Global styles
-│   └── public/             # Static assets
-└── docs/                   # Documentation
+│   │   ├── controllers/     # Route controllers
+│   │   ├── middleware/      # Custom middleware
+│   │   ├── routes/          # API routes
+│   │   ├── config/          # Configuration files
+│   │   └── utils/           # Utility functions
+│   ├── tests/               # Backend tests
+│   ├── database/            # Database schema and migrations
+│   └── package.json
+├── docs/                    # Documentation
+│   ├── setup/               # Setup and configuration guides
+│   ├── development/         # Development guides
+│   ├── testing/             # Testing documentation
+│   ├── deployment/          # Deployment guides
+│   └── api/                 # API documentation
+└── assets/                  # Project assets and images
 ```
 
-## 🔌 API Endpoints
+## 🛠️ Technology Stack
+
+### Frontend
+- **React 18** - UI framework
+- **Material-UI** - Component library
+- **Redux Toolkit** - State management
+- **React Router** - Navigation
+- **React Hook Form** - Form handling
+- **Axios** - HTTP client
+- **Jest & React Testing Library** - Testing
+
+### Backend
+- **Node.js** - Runtime environment
+- **Express.js** - Web framework
+- **PostgreSQL** - Database
+- **Firebase Admin** - Authentication
+- **Cloudinary** - Image storage
+- **JWT** - Token authentication
+- **Jest & Supertest** - Testing
+
+## 📚 Documentation
+
+### Setup Guides
+- [Database Setup](docs/setup/DATABASE_SETUP_QUICK.md)
+- [Firebase Configuration](docs/setup/FIREBASE_QUICK_ACTION.md)
+- [Cloudinary Setup](docs/setup/CLOUDINARY_SETUP_GUIDE.md)
+
+### Development
+- [Quick Start Guide](docs/development/QUICK_START.md)
+- [UI Design Specifications](docs/development/UI_DESIGN_SPECIFICATIONS.md)
+
+### Testing
+- [Testing Implementation Guide](docs/testing/TESTING.md)
+
+### Deployment
+- [Project Status](docs/deployment/PROJECT_STATUS.md)
+- [Next Steps](docs/deployment/NEXT_STEPS.md)
+
+## 🧪 Testing
+
+### Frontend Tests
+```bash
+cd frontend
+npm test                 # Run all tests
+npm run test:watch       # Watch mode
+npm run test:coverage    # Coverage report
+```
+
+### Backend Tests
+```bash
+cd backend
+npm test                 # Run all tests
+npm run test:watch       # Watch mode
+npm run test:coverage    # Coverage report
+npm run test:integration # Integration tests
+```
+
+## 🚀 Features
+
+### ✅ Implemented
+- **User Authentication** - Registration, login, JWT tokens
+- **Company Registration** - Multi-step company profile creation
+- **Profile Management** - Update company information
+- **Image Upload** - Logo and banner uploads via Cloudinary
+- **Form Validation** - Frontend and backend validation
+- **Responsive Design** - Mobile-friendly interface
+- **Testing Suite** - Comprehensive test coverage
+
+### 🔄 In Progress
+- **Email Verification** - Firebase email verification
+- **Mobile Verification** - Phone number verification
+- **Advanced Features** - Additional company features
+
+## 📊 API Endpoints
 
 ### Authentication
 - `POST /api/auth/register` - User registration
 - `POST /api/auth/login` - User login
-- `GET /api/auth/verify-email` - Email verification
-- `POST /api/auth/verify-mobile` - Mobile OTP verification
+- `GET /api/auth/profile` - Get user profile
+- `POST /api/auth/verify-email` - Email verification
+- `POST /api/auth/verify-mobile` - Mobile verification
 
-### Company Management
+### Company
 - `POST /api/company/register` - Company registration
 - `GET /api/company/profile` - Get company profile
 - `PUT /api/company/profile` - Update company profile
-- `POST /api/company/upload-logo` - Upload company logo
-- `POST /api/company/upload-banner` - Upload company banner
+- `POST /api/company/upload-image` - Upload images
 
-## 🎨 Design System
+## 🔧 Development
 
-The application follows a comprehensive design system with:
-- **Colors**: HSL color palette with primary blue (#1976d2)
-- **Typography**: Consistent font sizes and weights
-- **Spacing**: 8px grid system
-- **Components**: Material-UI with custom styling
-- **Responsive**: Mobile-first approach
+### Code Quality
+- ESLint configuration for code linting
+- Prettier for code formatting
+- Jest for testing
+- Comprehensive test coverage
 
-## 🔒 Security Features
+### Git Workflow
+- Feature branches for new development
+- Pull requests for code review
+- Automated testing on commits
 
-- **Password Hashing**: bcrypt with salt rounds
-- **JWT Authentication**: 90-day token validity
-- **Input Validation**: express-validator for all inputs
-- **CORS**: Configured for frontend origins
-- **Helmet**: Security headers
-- **SQL Injection Protection**: Parameterized queries
+## 📈 Performance
 
-## 🧪 Testing
+### Frontend
+- Code splitting with React.lazy
+- Optimized bundle size
+- Material-UI tree shaking
+- Image optimization
 
-```bash
-# Backend tests
-cd backend
-npm test
+### Backend
+- Database query optimization
+- JWT token caching
+- Cloudinary image optimization
+- Error handling middleware
 
-# Frontend tests
-cd frontend
-npm test
-```
+## 🛡️ Security
 
-## 📱 Mobile Responsiveness
+- JWT token authentication
+- Password hashing with bcrypt
+- Input validation and sanitization
+- CORS configuration
+- Helmet security headers
 
-The application is fully responsive with:
-- Mobile-first design approach
+## 📱 Mobile Support
+
+- Responsive design
 - Touch-friendly interface
-- Optimized form layouts
-- Responsive image uploads
-
-## 🚀 Deployment
-
-### Backend Deployment
-1. Set up PostgreSQL database
-2. Configure environment variables
-3. Deploy to your preferred platform (Heroku, AWS, etc.)
-
-### Frontend Deployment
-1. Build the production bundle: `npm run build`
-2. Deploy to static hosting (Vercel, Netlify, etc.)
-
-## 📚 Documentation
-
-- [API Documentation](./docs/API_DOCUMENTATION.md)
-- [Database Schema](./docs/DATABASE_SCHEMA.md)
-- [Design System Guide](./docs/DESIGN_SYSTEM_GUIDE.md)
+- Mobile-optimized forms
+- Progressive Web App features
 
 ## 🤝 Contributing
 
 1. Fork the repository
 2. Create a feature branch
 3. Make your changes
-4. Add tests if applicable
+4. Add tests for new features
 5. Submit a pull request
 
 ## 📄 License
 
-This project is proprietary and confidential. All rights reserved.
+This project is licensed under the MIT License.
 
-## 📞 Support
+## 🆘 Support
 
-For technical support or questions, contact the development team.
+For support and questions:
+- Check the documentation in `docs/`
+- Review the test files for examples
+- Create an issue for bugs or feature requests
 
 ---
 
-**Note**: This project is part of a confidential internship assignment. Please ensure all code and documentation remain secure and are not shared publicly.
+**Built with ❤️ for BlueStock FinTech Internship**

@@ -9,6 +9,7 @@ import {
   updateProfile
 } from 'firebase/auth'
 import { app } from '../config/firebase'
+import { firebasePhoneAuth } from './firebasePhoneAuth'
 
 const auth = getAuth(app)
 
@@ -92,6 +93,34 @@ export const firebaseAuth = {
   // Get auth instance
   getAuth: () => {
     return auth
+  },
+
+  // Phone Authentication methods
+  phoneAuth: {
+    // Initialize reCAPTCHA
+    initRecaptcha: (containerId) => {
+      return firebasePhoneAuth.initRecaptcha(containerId)
+    },
+
+    // Send OTP to phone number
+    sendOTP: async (phoneNumber) => {
+      return await firebasePhoneAuth.sendOTP(phoneNumber)
+    },
+
+    // Verify OTP code
+    verifyOTP: async (otpCode) => {
+      return await firebasePhoneAuth.verifyOTP(otpCode)
+    },
+
+    // Clear reCAPTCHA
+    clearRecaptcha: () => {
+      firebasePhoneAuth.clearRecaptcha()
+    },
+
+    // Reset phone auth
+    reset: () => {
+      firebasePhoneAuth.reset()
+    }
   }
 }
 

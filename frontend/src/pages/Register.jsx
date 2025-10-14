@@ -15,12 +15,17 @@ import {
   InputAdornment,
   Link,
   Checkbox,
-  FormControlLabel
+  FormControlLabel,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel
 } from '@mui/material'
 import { Business, Lock, Email, Visibility, VisibilityOff, Phone } from '@mui/icons-material'
 import { registerUser, clearError } from '../store/slices/authSlice'
 import { toast } from 'react-toastify'
 import VerificationModal from '../components/VerificationModal'
+import PhoneVerificationModal from '../components/PhoneVerificationModal'
 
 const Register = () => {
   const dispatch = useDispatch()
@@ -28,30 +33,38 @@ const Register = () => {
   const { loading, error } = useSelector((state) => state.auth)
   const [showPassword, setShowPassword] = useState(false)
   const [verificationModalOpen, setVerificationModalOpen] = useState(false)
+  const [phoneVerificationModalOpen, setPhoneVerificationModalOpen] = useState(false)
   const [userData, setUserData] = useState(null)
 
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm()
+  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
+    defaultValues: {
+      gender: 'm' // Default to male to prevent undefined
+    }
+  })
 
   const onSubmit = async (data) => {
     try {
+      console.log('📝 Form data received:', data)
       const { confirmPassword, ...userData } = data
       const registrationData = {
         ...userData,
         signup_type: 'e'
       }
+      console.log('📤 Registration data to send:', registrationData)
 
       const result = await dispatch(registerUser(registrationData)).unwrap()
-
-      setUserData({
-        email: data.email,
-        mobile: data.mobile_no
-      })
 
       if (result.message?.includes('already exists')) {
         toast.warning('User already exists. Please try logging in.')
         navigate('/login')
       } else {
-        setVerificationModalOpen(true)
+        // Set user data before opening modal
+        setUserData({
+          email: data.email,
+          mobile: data.mobile_no
+        })
+
+        setPhoneVerificationModalOpen(true)
         toast.success('Registration successful! Please verify your mobile number.')
       }
     } catch (error) {
@@ -75,6 +88,17 @@ const Register = () => {
       console.error('❌ OTP verification error:', error)
       toast.error('OTP verification failed')
     }
+  }
+
+  const handlePhoneVerificationSuccess = (result) => {
+    console.log('✅ Phone verification successful:', result)
+    toast.success('Mobile number verified successfully!')
+    setPhoneVerificationModalOpen(false)
+
+    // Refresh user data to get updated verification status
+    setTimeout(() => {
+      navigate('/dashboard')
+    }, 1000)
   }
 
   const handleTogglePasswordVisibility = () => {
@@ -326,6 +350,55 @@ const Register = () => {
                   />
                 </Box>
 
+                {/* Gender Field */}
+                <Box>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontSize: '0.875rem',
+                      fontWeight: 500,
+                      color: '#1a1a1a',
+                      mb: 1
+                    }}
+                  >
+                    Gender
+                  </Typography>
+                  <FormControl fullWidth>
+                    <Select
+                      id="gender"
+                      value={watch('gender') || 'm'}
+                      sx={{
+                        height: '48px',
+                        borderRadius: 2,
+                        backgroundColor: 'white',
+                        '& fieldset': {
+                          borderColor: '#e0e0e0'
+                        },
+                        '&:hover fieldset': {
+                          borderColor: '#e0e0e0'
+                        },
+                        '&.Mui-focused fieldset': {
+                          borderColor: '#1976d2',
+                          boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.2)'
+                        }
+                      }}
+                      {...register('gender', {
+                        required: 'Gender is required'
+                      })}
+                      error={!!errors.gender}
+                    >
+                      <MenuItem value="m">Male</MenuItem>
+                      <MenuItem value="f">Female</MenuItem>
+                      <MenuItem value="o">Other</MenuItem>
+                    </Select>
+                    {errors.gender && (
+                      <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>
+                        {errors.gender.message}
+                      </Typography>
+                    )}
+                  </FormControl>
+                </Box>
+
                 {/* Password Field */}
                 <Box>
                   <Typography
@@ -553,6 +626,16 @@ const Register = () => {
         userMobile={userData?.mobile}
         loading={loading}
       />
+
+      {/* Phone Verification Modal */}
+      {userData?.mobile && (
+        <PhoneVerificationModal
+          open={phoneVerificationModalOpen}
+          onClose={() => setPhoneVerificationModalOpen(false)}
+          onSuccess={handlePhoneVerificationSuccess}
+          phoneNumber={userData.mobile}
+        />
+      )}
     </Box>
   )
 }

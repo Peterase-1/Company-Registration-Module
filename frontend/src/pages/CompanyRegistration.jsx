@@ -11,9 +11,6 @@ import {
   InputLabel,
   Select,
   MenuItem,
-  Stepper,
-  Step,
-  StepLabel,
   LinearProgress,
   IconButton,
   InputAdornment
@@ -31,20 +28,65 @@ import {
   Email,
   LocationOn,
   CalendarToday,
-  Language
+  Language,
+  Add,
+  Close,
+  Map,
+  PhoneIphone
 } from '@mui/icons-material'
+import {
+  FaFacebook,
+  FaTwitter,
+  FaInstagram,
+  FaYoutube,
+  FaLinkedin,
+  FaPinterest,
+  FaReddit,
+  FaGithub,
+  FaUser,
+  FaBuilding,
+  FaGlobe,
+  FaAt,
+  FaMapMarkerAlt,
+  FaPhone,
+  FaEnvelope,
+  FaCalendarAlt,
+  FaLanguage,
+  FaPlus,
+  FaTimes,
+  FaCloudUploadAlt,
+  FaLink,
+  FaArrowRight,
+  FaArrowLeft
+} from 'react-icons/fa'
 import { useForm, Controller } from 'react-hook-form'
 import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import { toast } from 'react-toastify'
 import { useCreateCompanyMutation } from '../api/company'
+import ImageUploader from '../components/ImageUploader'
+import RichTextEditor from '../components/RichTextEditor'
+import { getValidationRules, getPlaceholder, getHelperText } from '../utils/validation'
+import { countryCodes } from '../utils/countryCodes'
 
 const steps = [
-  { label: 'Company Info', icon: <Search /> },
-  { label: 'Founding Info', icon: <Business /> },
-  { label: 'Social Media Profile', icon: <Public /> },
-  { label: 'Contact', icon: <ContactMail /> }
+  { label: 'Company Info', icon: <FaUser /> },
+  { label: 'Founding Info', icon: <FaBuilding /> },
+  { label: 'Social Media Profile', icon: <FaGlobe /> },
+  { label: 'Contact', icon: <FaAt /> }
 ]
+
+const socialMediaPlatforms = [
+  { value: 'facebook', label: 'Facebook', icon: <FaFacebook />, color: '#1976d2' },
+  { value: 'twitter', label: 'Twitter', icon: <FaTwitter />, color: '#1976d2' },
+  { value: 'instagram', label: 'Instagram', icon: <FaInstagram />, color: '#1976d2' },
+  { value: 'youtube', label: 'YouTube', icon: <FaYoutube />, color: '#1976d2' },
+  { value: 'linkedin', label: 'LinkedIn', icon: <FaLinkedin />, color: '#1976d2' },
+  { value: 'pinterest', label: 'Pinterest', icon: <FaPinterest />, color: '#1976d2' },
+  { value: 'reddit', label: 'Reddit', icon: <FaReddit />, color: '#1976d2' },
+  { value: 'github', label: 'GitHub', icon: <FaGithub />, color: '#1976d2' }
+]
+
 
 const CompanyRegistration = () => {
   const navigate = useNavigate()
@@ -52,9 +94,18 @@ const CompanyRegistration = () => {
   const [activeStep, setActiveStep] = useState(0)
   const [logoUrl, setLogoUrl] = useState('')
   const [bannerUrl, setBannerUrl] = useState('')
+  const [socialLinks, setSocialLinks] = useState([
+    { id: 1, platform: 'facebook', url: '' },
+    { id: 2, platform: 'twitter', url: '' },
+    { id: 3, platform: 'instagram', url: '' },
+    { id: 4, platform: 'youtube', url: '' }
+  ])
   const [formData, setFormData] = useState({
     company_name: '',
     industry: '',
+    organization_type: '',
+    team_size: '',
+    company_vision: '',
     description: '',
     founded_date: '',
     website: '',
@@ -63,6 +114,10 @@ const CompanyRegistration = () => {
     state: '',
     country: '',
     postal_code: '',
+    map_location: '',
+    phone_country_code: '+880',
+    phone_number: '',
+    email: '',
     social_links: {
       linkedin: '',
       twitter: '',
@@ -83,8 +138,15 @@ const CompanyRegistration = () => {
       postal_code: '',
       website: '',
       industry: '',
+      organization_type: '',
+      team_size: '',
+      company_vision: '',
       founded_date: '',
       description: '',
+      map_location: '',
+      phone_country_code: '+880',
+      phone_number: '',
+      email: '',
       social_links: {
         linkedin: '',
         twitter: '',
@@ -114,12 +176,27 @@ const CompanyRegistration = () => {
     setActiveStep((prevStep) => prevStep - 1)
   }
 
+  const addSocialLink = () => {
+    const newId = Math.max(...socialLinks.map(link => link.id)) + 1
+    setSocialLinks([...socialLinks, { id: newId, platform: 'facebook', url: '' }])
+  }
+
+  const removeSocialLink = (id) => {
+    setSocialLinks(socialLinks.filter(link => link.id !== id))
+  }
+
+  const updateSocialLink = (id, field, value) => {
+    setSocialLinks(socialLinks.map(link =>
+      link.id === id ? { ...link, [field]: value } : link
+    ))
+  }
+
   const getFieldsForStep = (step) => {
     switch (step) {
-      case 0: return ['company_name', 'industry']
-      case 1: return ['description', 'founded_date', 'website']
+      case 0: return ['company_name', 'description']
+      case 1: return ['organization_type', 'industry', 'team_size', 'founded_date', 'website', 'company_vision']
       case 2: return []
-      case 3: return ['address', 'city', 'state', 'country', 'postal_code']
+      case 3: return ['map_location', 'phone_number', 'email']
       default: return []
     }
   }
@@ -141,9 +218,21 @@ const CompanyRegistration = () => {
         country: finalFormData.country,
         postal_code: finalFormData.postal_code,
         industry: finalFormData.industry,
+        organization_type: finalFormData.organization_type,
+        team_size: finalFormData.team_size,
+        company_vision: finalFormData.company_vision,
         founded_date: finalFormData.founded_date,
         website: finalFormData.website,
-        social_links: finalFormData.social_links,
+        social_links: socialLinks.reduce((acc, link) => {
+          if (link.url.trim()) {
+            acc[link.platform] = link.url
+          }
+          return acc
+        }, {}),
+        map_location: finalFormData.map_location,
+        phone_country_code: finalFormData.phone_country_code,
+        phone_number: finalFormData.phone_number,
+        email: finalFormData.email,
         logo_url: logoUrl || '',
         banner_url: bannerUrl || ''
       }
@@ -172,73 +261,33 @@ const CompanyRegistration = () => {
 
             <Grid container spacing={3} sx={{ mb: 4 }}>
               <Grid item xs={12} md={6}>
-                <Paper
-                  sx={{
-                    p: 3,
-                    border: '2px dashed #e0e0e0',
-                    borderRadius: 2,
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                    '&:hover': { borderColor: '#1976d2' }
+                <ImageUploader
+                  type="logo"
+                  currentImageUrl={logoUrl}
+                  onUploadSuccess={(url) => {
+                    console.log('✅ Logo upload successful:', url)
+                    setLogoUrl(url)
                   }}
-                  onClick={() => document.getElementById('logo-upload').click()}
-                >
-                  <CloudUpload sx={{ fontSize: 40, color: '#666', mb: 1 }} />
-                  <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-                    Browse photo or drop here
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    A photo larger than 400 pixels work best. Max photo size 5 MB.
-                  </Typography>
-                  <input
-                    id="logo-upload"
-                    type="file"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={(e) => {
-                      if (e.target.files[0]) {
-                        const reader = new FileReader()
-                        reader.onload = (e) => setLogoUrl(e.target.result)
-                        reader.readAsDataURL(e.target.files[0])
-                      }
-                    }}
-                  />
-                </Paper>
+                  onUploadError={(error) => {
+                    console.error('❌ Logo upload failed:', error)
+                    toast.error(`Logo upload failed: ${error}`)
+                  }}
+                />
               </Grid>
 
               <Grid item xs={12} md={6}>
-                <Paper
-                  sx={{
-                    p: 3,
-                    border: '2px dashed #e0e0e0',
-                    borderRadius: 2,
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                    '&:hover': { borderColor: '#1976d2' }
+                <ImageUploader
+                  type="banner"
+                  currentImageUrl={bannerUrl}
+                  onUploadSuccess={(url) => {
+                    console.log('✅ Banner upload successful:', url)
+                    setBannerUrl(url)
                   }}
-                  onClick={() => document.getElementById('banner-upload').click()}
-                >
-                  <CloudUpload sx={{ fontSize: 40, color: '#666', mb: 1 }} />
-                  <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-                    Browse photo or drop here
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    Banner images optical dimension 1520x400. Supported format JPEG, PNG. Max photo size 5 MB.
-                  </Typography>
-                  <input
-                    id="banner-upload"
-                    type="file"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={(e) => {
-                      if (e.target.files[0]) {
-                        const reader = new FileReader()
-                        reader.onload = (e) => setBannerUrl(e.target.result)
-                        reader.readAsDataURL(e.target.files[0])
-                      }
-                    }}
-                  />
-                </Paper>
+                  onUploadError={(error) => {
+                    console.error('❌ Banner upload failed:', error)
+                    toast.error(`Banner upload failed: ${error}`)
+                  }}
+                />
               </Grid>
             </Grid>
 
@@ -248,23 +297,51 @@ const CompanyRegistration = () => {
                 <Controller
                   name="company_name"
                   control={control}
-                  rules={{ required: 'Company name is required' }}
+                  rules={getValidationRules('company_name', true)}
                   render={({ field, fieldState: { error } }) => (
-                    <TextField
-                      {...field}
-                      fullWidth
-                      label="Company name"
-                      error={!!error}
-                      helperText={error?.message}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          '& fieldset': { borderColor: '#e0e0e0' },
-                          '&:hover fieldset': { borderColor: '#1976d2' },
-                          '&.Mui-focused fieldset': { borderColor: '#1976d2' }
-                        }
-                      }}
-                    />
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Company name
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        placeholder={getPlaceholder('company_name')}
+                        error={!!error}
+                        helperText={error?.message || getHelperText('company_name', true)}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
                   )}
                 />
               </Grid>
@@ -273,25 +350,15 @@ const CompanyRegistration = () => {
                 <Controller
                   name="description"
                   control={control}
-                  rules={{ required: 'About us is required' }}
+                  rules={getValidationRules('description', true)}
                   render={({ field, fieldState: { error } }) => (
-                    <TextField
-                      {...field}
-                      fullWidth
+                    <RichTextEditor
+                      value={field.value}
+                      onChange={field.onChange}
                       label="About Us"
-                      multiline
-                      rows={4}
                       placeholder="Write down about your company here. Let the candidate know who we are..."
                       error={!!error}
-                      helperText={error?.message}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          '& fieldset': { borderColor: '#e0e0e0' },
-                          '&:hover fieldset': { borderColor: '#1976d2' },
-                          '&.Mui-focused fieldset': { borderColor: '#1976d2' }
-                        }
-                      }}
+                      helperText={error?.message || getHelperText('description', true)}
                     />
                   )}
                 />
@@ -304,158 +371,336 @@ const CompanyRegistration = () => {
         return (
           <Box>
             <Grid container spacing={3}>
-              <Grid item xs={12} sm={6}>
+              {/* Row 1 - Three Columns */}
+              <Grid item xs={12} md={4}>
                 <Controller
-                  name="industry"
+                  name="organization_type"
                   control={control}
                   rules={{ required: 'Organization type is required' }}
                   render={({ field, fieldState: { error } }) => (
-                    <FormControl fullWidth error={!!error}>
-                      <InputLabel>Organization Type</InputLabel>
-                      <Select {...field} label="Organization Type">
-                        <MenuItem value="Technology">Technology</MenuItem>
-                        <MenuItem value="Finance">Finance</MenuItem>
-                        <MenuItem value="Healthcare">Healthcare</MenuItem>
-                        <MenuItem value="Education">Education</MenuItem>
-                        <MenuItem value="Manufacturing">Manufacturing</MenuItem>
-                        <MenuItem value="Retail">Retail</MenuItem>
-                        <MenuItem value="Other">Other</MenuItem>
-                      </Select>
-                    </FormControl>
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Organization Type
+                      </Typography>
+                      <FormControl fullWidth error={!!error}>
+                        <Select
+                          {...field}
+                          displayEmpty
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: '8px',
+                              '& fieldset': {
+                                borderColor: error ? '#d32f2f' : '#e0e0e0',
+                                borderWidth: '1px'
+                              },
+                              '&:hover fieldset': {
+                                borderColor: error ? '#d32f2f' : '#1976d2',
+                                borderWidth: '1px'
+                              },
+                              '&.Mui-focused fieldset': {
+                                borderColor: error ? '#d32f2f' : '#1976d2',
+                                borderWidth: '1px'
+                              }
+                            },
+                            '& .MuiSelect-select': {
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '0.875rem',
+                              padding: '12px 16px'
+                            }
+                          }}
+                        >
+                          <MenuItem value="" disabled>
+                            <em>Select...</em>
+                          </MenuItem>
+                          <MenuItem value="Corporation">Corporation</MenuItem>
+                          <MenuItem value="LLC">LLC</MenuItem>
+                          <MenuItem value="Partnership">Partnership</MenuItem>
+                          <MenuItem value="Sole Proprietorship">Sole Proprietorship</MenuItem>
+                          <MenuItem value="Non-Profit">Non-Profit</MenuItem>
+                          <MenuItem value="Government">Government</MenuItem>
+                          <MenuItem value="Other">Other</MenuItem>
+                        </Select>
+                        {error && <FormHelperText>{error.message}</FormHelperText>}
+                      </FormControl>
+                    </Box>
                   )}
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6}>
+              <Grid item xs={12} md={4}>
                 <Controller
                   name="industry"
                   control={control}
                   rules={{ required: 'Industry type is required' }}
                   render={({ field, fieldState: { error } }) => (
-                    <FormControl fullWidth error={!!error}>
-                      <InputLabel>Industry Types</InputLabel>
-                      <Select {...field} label="Industry Types">
-                        <MenuItem value="Software">Software</MenuItem>
-                        <MenuItem value="Banking">Banking</MenuItem>
-                        <MenuItem value="Healthcare">Healthcare</MenuItem>
-                        <MenuItem value="Education">Education</MenuItem>
-                        <MenuItem value="Manufacturing">Manufacturing</MenuItem>
-                        <MenuItem value="Retail">Retail</MenuItem>
-                        <MenuItem value="Other">Other</MenuItem>
-                      </Select>
-                    </FormControl>
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Industry Types
+                      </Typography>
+                      <FormControl fullWidth error={!!error}>
+                        <Select
+                          {...field}
+                          displayEmpty
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: '8px',
+                              '& fieldset': {
+                                borderColor: error ? '#d32f2f' : '#e0e0e0',
+                                borderWidth: '1px'
+                              },
+                              '&:hover fieldset': {
+                                borderColor: error ? '#d32f2f' : '#1976d2',
+                                borderWidth: '1px'
+                              },
+                              '&.Mui-focused fieldset': {
+                                borderColor: error ? '#d32f2f' : '#1976d2',
+                                borderWidth: '1px'
+                              }
+                            },
+                            '& .MuiSelect-select': {
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '0.875rem',
+                              padding: '12px 16px'
+                            }
+                          }}
+                        >
+                          <MenuItem value="" disabled>
+                            <em>Select...</em>
+                          </MenuItem>
+                          <MenuItem value="Technology">Technology</MenuItem>
+                          <MenuItem value="Healthcare">Healthcare</MenuItem>
+                          <MenuItem value="Finance">Finance</MenuItem>
+                          <MenuItem value="Education">Education</MenuItem>
+                          <MenuItem value="Manufacturing">Manufacturing</MenuItem>
+                          <MenuItem value="Retail">Retail</MenuItem>
+                          <MenuItem value="Consulting">Consulting</MenuItem>
+                          <MenuItem value="Other">Other</MenuItem>
+                        </Select>
+                        {error && <FormHelperText>{error.message}</FormHelperText>}
+                      </FormControl>
+                    </Box>
                   )}
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6}>
+              <Grid item xs={12} md={4}>
                 <Controller
                   name="team_size"
                   control={control}
-                  render={({ field }) => (
-                    <FormControl fullWidth>
-                      <InputLabel>Team Size</InputLabel>
-                      <Select {...field} label="Team Size">
-                        <MenuItem value="1-10">1-10</MenuItem>
-                        <MenuItem value="11-50">11-50</MenuItem>
-                        <MenuItem value="51-200">51-200</MenuItem>
-                        <MenuItem value="201-500">201-500</MenuItem>
-                        <MenuItem value="500+">500+</MenuItem>
-                      </Select>
-                    </FormControl>
+                  rules={{ required: 'Team size is required' }}
+                  render={({ field, fieldState: { error } }) => (
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Team Size
+                      </Typography>
+                      <FormControl fullWidth error={!!error}>
+                        <Select
+                          {...field}
+                          displayEmpty
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: '8px',
+                              '& fieldset': {
+                                borderColor: error ? '#d32f2f' : '#e0e0e0',
+                                borderWidth: '1px'
+                              },
+                              '&:hover fieldset': {
+                                borderColor: error ? '#d32f2f' : '#1976d2',
+                                borderWidth: '1px'
+                              },
+                              '&.Mui-focused fieldset': {
+                                borderColor: error ? '#d32f2f' : '#1976d2',
+                                borderWidth: '1px'
+                              }
+                            },
+                            '& .MuiSelect-select': {
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '0.875rem',
+                              padding: '12px 16px'
+                            }
+                          }}
+                        >
+                          <MenuItem value="" disabled>
+                            <em>Select...</em>
+                          </MenuItem>
+                          <MenuItem value="1-10">1-10 employees</MenuItem>
+                          <MenuItem value="11-50">11-50 employees</MenuItem>
+                          <MenuItem value="51-200">51-200 employees</MenuItem>
+                          <MenuItem value="201-500">201-500 employees</MenuItem>
+                          <MenuItem value="501-1000">501-1000 employees</MenuItem>
+                          <MenuItem value="1000+">1000+ employees</MenuItem>
+                        </Select>
+                        {error && <FormHelperText>{error.message}</FormHelperText>}
+                      </FormControl>
+                    </Box>
                   )}
                 />
               </Grid>
 
-              <Grid item xs={12} sm={6}>
+              {/* Row 2 - Two Columns */}
+              <Grid item xs={12} md={6}>
                 <Controller
                   name="founded_date"
                   control={control}
                   rules={{ required: 'Year of establishment is required' }}
                   render={({ field, fieldState: { error } }) => (
-                    <TextField
-                      {...field}
-                      fullWidth
-                      label="Year of Establishment"
-                      type="date"
-                      InputLabelProps={{ shrink: true }}
-                      error={!!error}
-                      helperText={error?.message}
-                      InputProps={{
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <CalendarToday sx={{ color: '#666' }} />
-                          </InputAdornment>
-                        )
-                      }}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          '& fieldset': { borderColor: '#e0e0e0' },
-                          '&:hover fieldset': { borderColor: '#1976d2' },
-                          '&.Mui-focused fieldset': { borderColor: '#1976d2' }
-                        }
-                      }}
-                    />
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Year of Establishment
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        type="date"
+                        placeholder="dd/mm/yyyy"
+                        error={!!error}
+                        helperText={error?.message}
+                        InputLabelProps={{ shrink: true }}
+                        InputProps={{
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <CalendarToday sx={{ color: '#666' }} />
+                            </InputAdornment>
+                          )
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
                   )}
                 />
               </Grid>
 
-              <Grid item xs={12}>
+              <Grid item xs={12} md={6}>
                 <Controller
                   name="website"
                   control={control}
+                  rules={getValidationRules('website', false)}
                   render={({ field, fieldState: { error } }) => (
-                    <TextField
-                      {...field}
-                      fullWidth
-                      label="Company Website"
-                      placeholder="Website url..."
-                      error={!!error}
-                      helperText={error?.message}
-                      InputProps={{
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <Language sx={{ color: '#666' }} />
-                          </InputAdornment>
-                        )
-                      }}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          '& fieldset': { borderColor: '#e0e0e0' },
-                          '&:hover fieldset': { borderColor: '#1976d2' },
-                          '&.Mui-focused fieldset': { borderColor: '#1976d2' }
-                        }
-                      }}
-                    />
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Company Website
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        placeholder="Website url..."
+                        error={!!error}
+                        helperText={error?.message || getHelperText('website', false)}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <Language sx={{ color: '#1976d2' }} />
+                            </InputAdornment>
+                          )
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
                   )}
                 />
               </Grid>
 
+              {/* Row 3 - Single Column */}
               <Grid item xs={12}>
                 <Controller
-                  name="description"
+                  name="company_vision"
                   control={control}
                   rules={{ required: 'Company vision is required' }}
                   render={({ field, fieldState: { error } }) => (
-                    <TextField
-                      {...field}
-                      fullWidth
+                    <RichTextEditor
+                      value={field.value}
+                      onChange={field.onChange}
                       label="Company Vision"
-                      multiline
-                      rows={4}
                       placeholder="Tell us about your company vision..."
                       error={!!error}
-                      helperText={error?.message}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          '& fieldset': { borderColor: '#e0e0e0' },
-                          '&:hover fieldset': { borderColor: '#1976d2' },
-                          '&.Mui-focused fieldset': { borderColor: '#1976d2' }
-                        }
-                      }}
+                      helperText={error?.message || 'Required. Describe your company vision and goals.'}
                     />
                   )}
                 />
@@ -468,73 +713,138 @@ const CompanyRegistration = () => {
         return (
           <Box>
             <Grid container spacing={3}>
-              {[
-                { name: 'linkedin', label: 'LinkedIn', icon: 'f' },
-                { name: 'twitter', label: 'Twitter', icon: 'T' },
-                { name: 'facebook', label: 'Facebook', icon: 'f' },
-                { name: 'instagram', label: 'Instagram', icon: 'I' }
-              ].map((social, index) => (
-                <Grid item xs={12} key={social.name}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <FormControl sx={{ minWidth: 120 }}>
-                      <Select
-                        value={social.name}
-                        displayEmpty
+              {socialLinks.map((link, index) => {
+                const platform = socialMediaPlatforms.find(p => p.value === link.platform)
+                return (
+                  <Grid item xs={12} key={link.id}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          minWidth: '100px',
+                          fontWeight: 500,
+                          color: '#666',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Social Link {index + 1}
+                      </Typography>
+
+                      <FormControl sx={{ minWidth: 140 }}>
+                        <Select
+                          value={link.platform}
+                          onChange={(e) => updateSocialLink(link.id, 'platform', e.target.value)}
+                          displayEmpty
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: '8px',
+                              '& fieldset': {
+                                borderColor: '#e0e0e0',
+                                borderWidth: '1px'
+                              },
+                              '&:hover fieldset': {
+                                borderColor: '#1976d2',
+                                borderWidth: '1px'
+                              },
+                              '&.Mui-focused fieldset': {
+                                borderColor: '#1976d2',
+                                borderWidth: '1px'
+                              }
+                            },
+                            '& .MuiSelect-select': {
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '0.875rem',
+                              padding: '12px 16px'
+                            }
+                          }}
+                        >
+                          {socialMediaPlatforms.map((platform) => (
+                            <MenuItem key={platform.value} value={platform.value}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                                <Box sx={{
+                                  color: platform.color,
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  '& svg': {
+                                    fontSize: '20px'
+                                  }
+                                }}>
+                                  {platform.icon}
+                                </Box>
+                                <Typography sx={{ fontFamily: 'Inter, sans-serif', fontSize: '0.875rem' }}>
+                                  {platform.label}
+                                </Typography>
+                              </Box>
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+
+                      <TextField
+                        fullWidth
+                        placeholder="Profile link/url..."
+                        value={link.url}
+                        onChange={(e) => updateSocialLink(link.id, 'url', e.target.value)}
                         sx={{
                           '& .MuiOutlinedInput-root': {
-                            borderRadius: 2,
-                            '& fieldset': { borderColor: '#e0e0e0' }
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+
+                      <IconButton
+                        onClick={() => removeSocialLink(link.id)}
+                        sx={{
+                          color: '#666',
+                          '&:hover': {
+                            backgroundColor: '#f5f5f5',
+                            color: '#d32f2f'
                           }
                         }}
                       >
-                        <MenuItem value={social.name}>
-                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Typography sx={{ fontWeight: 'bold' }}>{social.icon}</Typography>
-                            <Typography>{social.label}</Typography>
-                          </Box>
-                        </MenuItem>
-                      </Select>
-                    </FormControl>
-
-                    <Controller
-                      name={`social_links.${social.name}`}
-                      control={control}
-                      render={({ field }) => (
-                        <TextField
-                          {...field}
-                          fullWidth
-                          placeholder="Profile link/url..."
-                          sx={{
-                            '& .MuiOutlinedInput-root': {
-                              borderRadius: 2,
-                              '& fieldset': { borderColor: '#e0e0e0' },
-                              '&:hover fieldset': { borderColor: '#1976d2' },
-                              '&.Mui-focused fieldset': { borderColor: '#1976d2' }
-                            }
-                          }}
-                        />
-                      )}
-                    />
-
-                    <IconButton sx={{ color: '#666' }}>
-                      <Typography sx={{ fontSize: '1.2rem' }}>×</Typography>
-                    </IconButton>
-                  </Box>
-                </Grid>
-              ))}
+                        <Close />
+                      </IconButton>
+                    </Box>
+                  </Grid>
+                )
+              })}
 
               <Grid item xs={12}>
                 <Button
                   variant="outlined"
-                  startIcon={<Typography>+</Typography>}
+                  startIcon={<Add />}
+                  onClick={addSocialLink}
                   sx={{
                     borderColor: '#e0e0e0',
                     color: '#666',
+                    fontFamily: 'Inter, sans-serif',
+                    fontWeight: 500,
                     textTransform: 'none',
-                    borderRadius: 2,
+                    borderRadius: '8px',
+                    px: 3,
+                    py: 1.5,
                     '&:hover': {
                       borderColor: '#1976d2',
-                      backgroundColor: '#f5f5f5'
+                      backgroundColor: '#f5f5f5',
+                      color: '#1976d2'
                     }
                   }}
                 >
@@ -549,68 +859,166 @@ const CompanyRegistration = () => {
         return (
           <Box>
             <Grid container spacing={3}>
+              {/* Map Location */}
               <Grid item xs={12}>
                 <Controller
-                  name="address"
+                  name="map_location"
                   control={control}
                   rules={{ required: 'Map location is required' }}
                   render={({ field, fieldState: { error } }) => (
-                    <TextField
-                      {...field}
-                      fullWidth
-                      label="Map Location"
-                      error={!!error}
-                      helperText={error?.message}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          '& fieldset': { borderColor: '#e0e0e0' },
-                          '&:hover fieldset': { borderColor: '#1976d2' },
-                          '&.Mui-focused fieldset': { borderColor: '#1976d2' }
-                        }
-                      }}
-                    />
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Map Location
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        placeholder="Enter map location or address..."
+                        error={!!error}
+                        helperText={error?.message}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <FaMapMarkerAlt style={{ color: '#666' }} />
+                            </InputAdornment>
+                          )
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
                   )}
                 />
               </Grid>
 
+              {/* Phone Number with Country Code */}
               <Grid item xs={12}>
+                <Typography
+                  variant="body1"
+                  sx={{
+                    mb: 1,
+                    fontWeight: 500,
+                    color: '#1a1a1a',
+                    fontSize: '0.875rem',
+                    fontFamily: 'Inter, sans-serif'
+                  }}
+                >
+                  Phone
+                </Typography>
                 <Box sx={{ display: 'flex', gap: 2 }}>
-                  <FormControl sx={{ minWidth: 120 }}>
-                    <Select
-                      value="+880"
-                      displayEmpty
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          '& fieldset': { borderColor: '#e0e0e0' }
-                        }
-                      }}
-                    >
-                      <MenuItem value="+880">🇧🇩 +880</MenuItem>
-                      <MenuItem value="+1">🇺🇸 +1</MenuItem>
-                      <MenuItem value="+44">🇬🇧 +44</MenuItem>
-                    </Select>
-                  </FormControl>
+                  <Controller
+                    name="phone_country_code"
+                    control={control}
+                    render={({ field }) => (
+                      <FormControl sx={{ minWidth: 140 }}>
+                        <Select
+                          {...field}
+                          displayEmpty
+                          sx={{
+                            '& .MuiOutlinedInput-root': {
+                              borderRadius: '8px',
+                              '& fieldset': {
+                                borderColor: '#e0e0e0',
+                                borderWidth: '1px'
+                              },
+                              '&:hover fieldset': {
+                                borderColor: '#1976d2',
+                                borderWidth: '1px'
+                              },
+                              '&.Mui-focused fieldset': {
+                                borderColor: '#1976d2',
+                                borderWidth: '1px'
+                              }
+                            },
+                            '& .MuiSelect-select': {
+                              fontFamily: 'Inter, sans-serif',
+                              fontSize: '0.875rem',
+                              padding: '12px 16px'
+                            }
+                          }}
+                        >
+                          {countryCodes.map((country) => (
+                            <MenuItem key={country.code} value={country.code}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                                <Typography sx={{ fontSize: '1.2rem' }}>{country.flag}</Typography>
+                                <Typography sx={{ fontFamily: 'Inter, sans-serif', fontSize: '0.875rem' }}>
+                                  {country.code}
+                                </Typography>
+                              </Box>
+                            </MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    )}
+                  />
 
                   <Controller
-                    name="phone"
+                    name="phone_number"
                     control={control}
-                    rules={{ required: 'Phone is required' }}
+                    rules={{ required: 'Phone number is required' }}
                     render={({ field, fieldState: { error } }) => (
                       <TextField
                         {...field}
                         fullWidth
-                        label="Phone"
-                        placeholder="Phone number.."
+                        placeholder="Phone number..."
                         error={!!error}
                         helperText={error?.message}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <FaPhone style={{ color: '#666' }} />
+                            </InputAdornment>
+                          )
+                        }}
                         sx={{
                           '& .MuiOutlinedInput-root': {
-                            borderRadius: 2,
-                            '& fieldset': { borderColor: '#e0e0e0' },
-                            '&:hover fieldset': { borderColor: '#1976d2' },
-                            '&.Mui-focused fieldset': { borderColor: '#1976d2' }
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
                           }
                         }}
                       />
@@ -619,38 +1027,75 @@ const CompanyRegistration = () => {
                 </Box>
               </Grid>
 
+              {/* Email */}
               <Grid item xs={12}>
                 <Controller
                   name="email"
                   control={control}
-                  rules={{ required: 'Email is required' }}
+                  rules={{
+                    required: 'Email is required',
+                    pattern: {
+                      value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+                      message: 'Invalid email address'
+                    }
+                  }}
                   render={({ field, fieldState: { error } }) => (
-                    <TextField
-                      {...field}
-                      fullWidth
-                      label="Email"
-                      placeholder="Email address"
-                      error={!!error}
-                      helperText={error?.message}
-                      InputProps={{
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <Email sx={{ color: '#666' }} />
-                          </InputAdornment>
-                        )
-                      }}
-                      sx={{
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: 2,
-                          '& fieldset': { borderColor: '#e0e0e0' },
-                          '&:hover fieldset': { borderColor: '#1976d2' },
-                          '&.Mui-focused fieldset': { borderColor: '#1976d2' }
-                        }
-                      }}
-                    />
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Email
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        placeholder="Email address"
+                        error={!!error}
+                        helperText={error?.message}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <FaEnvelope style={{ color: '#666' }} />
+                            </InputAdornment>
+                          )
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
                   )}
                 />
               </Grid>
+
+
+
             </Grid>
           </Box>
         )
@@ -709,28 +1154,82 @@ const CompanyRegistration = () => {
 
       <Container maxWidth="md" sx={{ py: 4 }}>
         <Paper sx={{ p: 4, borderRadius: 3, boxShadow: '0 4px 20px rgba(0,0,0,0.1)' }}>
-          {/* Step Navigation */}
+          {/* Custom Navigation Tabs */}
           <Box sx={{ mb: 4 }}>
-            <Stepper activeStep={activeStep} alternativeLabel>
+            <Box sx={{
+              display: 'flex',
+              borderBottom: '1px solid #e0e0e0',
+              position: 'relative'
+            }}>
               {steps.map((step, index) => (
-                <Step key={step.label}>
-                  <StepLabel
-                    icon={step.icon}
-                    sx={{
-                      '& .MuiStepLabel-label': {
-                        color: index === activeStep ? '#1976d2' : '#666',
-                        fontWeight: index === activeStep ? 600 : 400
-                      },
-                      '& .MuiStepIcon-root': {
-                        color: index === activeStep ? '#1976d2' : '#e0e0e0'
+                <Box
+                  key={index}
+                  onClick={() => setActiveStep(index)}
+                  sx={{
+                    flex: 1,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    py: 1.5,
+                    px: 2,
+                    cursor: 'pointer',
+                    position: 'relative',
+                    transition: 'all 0.3s ease',
+                    borderRadius: '8px 8px 0 0',
+                    border: '1px solid transparent',
+                    borderBottom: 'none',
+                    margin: '0 2px',
+                    '&:hover': {
+                      backgroundColor: 'rgba(25, 118, 210, 0.08)',
+                      borderColor: 'rgba(25, 118, 210, 0.2)'
+                    }
+                  }}
+                >
+                  <Box sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1.5,
+                    color: activeStep === index ? '#1976d2' : '#333',
+                    fontWeight: activeStep === index ? 700 : 600,
+                    fontSize: '0.875rem',
+                    transition: 'all 0.3s ease',
+                    textTransform: 'none',
+                    letterSpacing: '0.02em'
+                  }}>
+                    <Box sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 22,
+                      height: 22,
+                      color: activeStep === index ? '#1976d2' : '#333',
+                      transition: 'all 0.3s ease',
+                      '& svg': {
+                        fontSize: '18px'
                       }
-                    }}
-                  >
+                    }}>
+                      {step.icon}
+                    </Box>
                     {step.label}
-                  </StepLabel>
-                </Step>
+                  </Box>
+
+                  {/* Active underline */}
+                  {activeStep === index && (
+                    <Box
+                      sx={{
+                        position: 'absolute',
+                        bottom: 0,
+                        left: 0,
+                        right: 0,
+                        height: 3,
+                        backgroundColor: '#1976d2',
+                        borderRadius: '3px 3px 0 0'
+                      }}
+                    />
+                  )}
+                </Box>
               ))}
-            </Stepper>
+            </Box>
           </Box>
 
           {/* Form Content */}
@@ -746,6 +1245,8 @@ const CompanyRegistration = () => {
               startIcon={<ArrowBack />}
               sx={{
                 color: '#666',
+                fontFamily: 'Inter, sans-serif',
+                fontWeight: 500,
                 textTransform: 'none',
                 '&:hover': { backgroundColor: '#f5f5f5' }
               }}
@@ -761,14 +1262,16 @@ const CompanyRegistration = () => {
                 disabled={isLoading}
                 sx={{
                   bgcolor: '#1976d2',
+                  fontFamily: 'Inter, sans-serif',
+                  fontWeight: 500,
                   textTransform: 'none',
                   px: 4,
                   py: 1.5,
-                  borderRadius: 2,
+                  borderRadius: '8px',
                   '&:hover': { bgcolor: '#1565c0' }
                 }}
               >
-                {isLoading ? 'Finishing...' : 'Finish Editing'}
+                {isLoading ? 'Finishing...' : 'Save & Next'}
               </Button>
             ) : (
               <Button
@@ -777,10 +1280,12 @@ const CompanyRegistration = () => {
                 endIcon={<ArrowForward />}
                 sx={{
                   bgcolor: '#1976d2',
+                  fontFamily: 'Inter, sans-serif',
+                  fontWeight: 500,
                   textTransform: 'none',
                   px: 4,
                   py: 1.5,
-                  borderRadius: 2,
+                  borderRadius: '8px',
                   '&:hover': { bgcolor: '#1565c0' }
                 }}
               >

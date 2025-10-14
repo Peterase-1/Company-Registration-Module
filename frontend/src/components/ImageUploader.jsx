@@ -18,6 +18,12 @@ const ImageUploader = ({
   maxSize = 5 * 1024 * 1024, // 5MB
   acceptedTypes = ['image/jpeg', 'image/png', 'image/webp']
 }) => {
+  // Debug logging
+  console.log(`🖼️ ImageUploader (${type}) - Props:`, {
+    type,
+    currentImageUrl,
+    hasCurrentImage: !!currentImageUrl
+  })
   const [uploadImage, { isLoading }] = useUploadImageMutation()
   const [dragActive, setDragActive] = useState(false)
   const [error, setError] = useState(null)
@@ -113,19 +119,37 @@ const ImageUploader = ({
 
   return (
     <Box sx={{ width: '100%' }}>
+      <Typography
+        variant="subtitle1"
+        sx={{
+          mb: 2,
+          fontWeight: 600,
+          color: '#1a1a1a',
+          fontSize: '0.875rem',
+          fontFamily: 'Inter, sans-serif'
+        }}
+      >
+        {type === 'logo' ? 'Upload Logo' : 'Banner Image'}
+      </Typography>
+
       <Paper
         variant="outlined"
         sx={{
-          p: 6, // p-6 (24px)
+          p: 4,
           textAlign: 'center',
-          border: dragActive ? '2px dashed hsl(225, 73%, 57%)' : '2px dashed hsl(214, 32%, 91%)', // Primary Blue or Default Border
-          backgroundColor: dragActive ? 'hsl(225, 73%, 57%, 0.1)' : 'hsl(0, 0%, 100%)', // Primary Blue with 10% opacity or Card Background
+          border: dragActive ? '2px dashed #1976d2' : '2px dashed #e0e0e0',
+          backgroundColor: dragActive ? 'rgba(25, 118, 210, 0.05)' : '#ffffff',
           cursor: 'pointer',
-          transition: 'all 0.2s ease',
-          borderRadius: '8px', // rounded-lg
+          transition: 'all 0.3s ease',
+          borderRadius: '8px',
+          minHeight: type === 'logo' ? '200px' : '150px',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
           '&:hover': {
-            borderColor: 'hsl(225, 73%, 57%)', // Primary Blue
-            backgroundColor: 'hsl(225, 73%, 57%, 0.1)' // Primary Blue with 10% opacity
+            borderColor: '#1976d2',
+            backgroundColor: 'rgba(25, 118, 210, 0.05)'
           }
         }}
         onDragEnter={handleDrag}
@@ -150,8 +174,9 @@ const ImageUploader = ({
               variant="body2"
               sx={{
                 mt: 1,
-                color: 'hsl(215, 16%, 47%)', // Secondary Text (Muted Foreground)
-                fontSize: '0.875rem' // text-sm
+                color: '#666',
+                fontSize: '0.875rem',
+                fontFamily: 'Inter, sans-serif'
               }}
             >
               Uploading...
@@ -159,36 +184,34 @@ const ImageUploader = ({
           </Box>
         ) : (
           <Box>
-            <CloudUpload sx={{ fontSize: 48, color: 'hsl(215, 16%, 47%)', mb: 1 }} />
+            <CloudUpload sx={{ fontSize: 48, color: '#666', mb: 2 }} />
             <Typography
-              variant="h6"
+              variant="body1"
               gutterBottom
               sx={{
-                fontWeight: 'bold', // font-bold (700)
-                color: 'hsl(222, 47%, 11%)', // Primary Text
-                fontSize: '1.125rem' // text-lg
-              }}
-            >
-              {type === 'logo' ? 'Upload Company Logo' : 'Upload Company Banner'}
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{
-                color: 'hsl(215, 16%, 47%)', // Secondary Text (Muted Foreground)
-                fontSize: '0.875rem', // text-sm
+                fontWeight: 500,
+                color: '#1a1a1a',
+                fontSize: '0.875rem',
+                fontFamily: 'Inter, sans-serif',
                 mb: 1
               }}
             >
-              Drag and drop an image here, or click to select
+              Browse photo or drop here
             </Typography>
             <Typography
               variant="caption"
               sx={{
-                color: 'hsl(215, 16%, 47%)', // Secondary Text (Muted Foreground)
-                fontSize: '0.75rem' // text-xs
+                color: '#666',
+                fontSize: '0.75rem',
+                fontFamily: 'Inter, sans-serif',
+                display: 'block',
+                lineHeight: 1.4
               }}
             >
-              Max size: {maxSize / (1024 * 1024)}MB • Formats: JPEG, PNG, WebP
+              {type === 'logo'
+                ? 'A photo larger than 400 pixels work best. Max photo size 5 MB.'
+                : 'Banner images optical dimension 1520x400. Supported format JPEG, PNG. Max photo size 5 MB.'
+              }
             </Typography>
           </Box>
         )}

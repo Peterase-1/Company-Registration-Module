@@ -1,4 +1,4 @@
-import authSlice, { loginUser, registerUser, logoutUser, getUserProfile } from '../authSlice'
+import authSlice, { loginUser, registerUser, logoutUser, getUserProfile } from '../src/store/slices/authSlice'
 
 describe('authSlice', () => {
   const initialState = {

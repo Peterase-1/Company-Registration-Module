@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { Provider } from 'react-redux'
 import { BrowserRouter } from 'react-router-dom'
 import { configureStore } from '@reduxjs/toolkit'
-import Login from '../Login'
+import Login from '../src/pages/Login'
 import authSlice from '../../store/slices/authSlice'
 
 // Mock store

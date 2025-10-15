@@ -348,3 +348,5 @@ npm test
 ## 📱 Mobile Support
 
 All endpoints support mobile clients with appropriate headers and CORS configuration.
+
+

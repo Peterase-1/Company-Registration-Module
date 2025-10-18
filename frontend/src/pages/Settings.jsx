@@ -35,7 +35,7 @@ import {
 import { FaUser, FaBuilding, FaShieldAlt, FaBell, FaEdit, FaSave, FaCamera } from 'react-icons/fa'
 import { useDispatch, useSelector } from 'react-redux'
 import { updateUserProfile, getUserProfile, logoutUser, uploadProfilePicture } from '../store/slices/authSlice'
-import { updateCompanyProfile, getCompanyProfile } from '../store/slices/companySlice'
+import { updateCompanyProfile, getCompanyProfile, uploadLogo, uploadBanner } from '../store/slices/companySlice'
 import { useNavigate } from 'react-router-dom'
 import ImageUploader from '../components/ImageUploader'
 
@@ -151,28 +151,26 @@ const Settings = () => {
   const handleImageUpload = async (file, type) => {
     try {
       console.log('📸 Uploading image:', file.name, 'Type:', type)
-      
+
       if (type === 'profile') {
         // Upload profile picture to Cloudinary
         const result = await dispatch(uploadProfilePicture(file)).unwrap()
         console.log('✅ Profile picture uploaded:', result)
         setSnackbar({ open: true, message: 'Profile picture uploaded successfully', severity: 'success' })
       } else if (type === 'logo') {
-        // For company logo, use the existing company image upload logic
-        const reader = new FileReader()
-        reader.onloadend = () => {
-          setCompanyFormData({ ...companyFormData, logo_url: reader.result })
-        }
-        reader.readAsDataURL(file)
-        setSnackbar({ open: true, message: 'Logo updated successfully', severity: 'success' })
+        // Upload company logo to Cloudinary
+        const formData = new FormData()
+        formData.append('logo', file)
+        const result = await dispatch(uploadLogo(formData)).unwrap()
+        console.log('✅ Company logo uploaded:', result)
+        setSnackbar({ open: true, message: 'Company logo uploaded successfully', severity: 'success' })
       } else if (type === 'banner') {
-        // For company banner, use the existing company image upload logic
-        const reader = new FileReader()
-        reader.onloadend = () => {
-          setCompanyFormData({ ...companyFormData, banner_url: reader.result })
-        }
-        reader.readAsDataURL(file)
-        setSnackbar({ open: true, message: 'Banner updated successfully', severity: 'success' })
+        // Upload company banner to Cloudinary
+        const formData = new FormData()
+        formData.append('banner', file)
+        const result = await dispatch(uploadBanner(formData)).unwrap()
+        console.log('✅ Company banner uploaded:', result)
+        setSnackbar({ open: true, message: 'Company banner uploaded successfully', severity: 'success' })
       }
     } catch (error) {
       console.error('❌ Image upload failed:', error)

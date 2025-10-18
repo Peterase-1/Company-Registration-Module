@@ -58,21 +58,45 @@ export const register = async (req, res, next) => {
     const user = userResult.rows[0]
 
     // Create Firebase user (if Firebase is configured)
+    let firebaseUser = null
     try {
       if (admin.apps.length > 0) {
-        await admin.auth().createUser({
-          uid: user.id.toString(),
-          email: email,
-          password: password,
-          displayName: full_name,
-          phoneNumber: mobile_no
-        })
-        console.log('✅ Firebase user created successfully')
+        // Format phone number to E.164 standard
+        let formattedPhone = mobile_no
+        if (!formattedPhone.startsWith('+')) {
+          formattedPhone = `+${formattedPhone}`
+        }
+        console.log('📱 Original phone:', mobile_no, 'Formatted phone:', formattedPhone)
+
+        try {
+          // Try to create new Firebase user
+          firebaseUser = await admin.auth().createUser({
+            uid: user.id.toString(),
+            email: email,
+            password: password,
+            displayName: full_name,
+            phoneNumber: formattedPhone
+          })
+          console.log('✅ Firebase user created successfully')
+        } catch (createError) {
+          if (createError.code === 'auth/email-already-exists' || createError.code === 'auth/uid-already-exists') {
+            console.log('⚠️ Firebase user already exists, getting existing user...')
+            try {
+              // Get existing user by email
+              firebaseUser = await admin.auth().getUserByEmail(email)
+              console.log('✅ Using existing Firebase user:', firebaseUser.uid)
+            } catch (getError) {
+              console.log('⚠️ Could not get existing Firebase user, continuing without Firebase')
+            }
+          } else {
+            throw createError
+          }
+        }
       } else {
         console.log('⚠️  Firebase not configured, skipping Firebase user creation')
       }
     } catch (firebaseError) {
-      console.error('Firebase user creation failed:', firebaseError.message)
+      console.error('Firebase user creation/retrieval failed:', firebaseError.message)
       // Continue with database user creation even if Firebase fails
     }
 
@@ -90,6 +114,7 @@ export const register = async (req, res, next) => {
 export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body
+    console.log('🔐 Login attempt for email:', email)
 
     // Find user in database
     const userResult = await pool.query(
@@ -97,7 +122,10 @@ export const login = async (req, res, next) => {
       [email]
     )
 
+    console.log('👤 User query result:', userResult.rows.length > 0 ? 'User found' : 'User not found')
+
     if (userResult.rows.length === 0) {
+      console.log('❌ User not found in database')
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -105,10 +133,14 @@ export const login = async (req, res, next) => {
     }
 
     const user = userResult.rows[0]
+    console.log('👤 User found:', { id: user.id, email: user.email, name: user.full_name })
 
     // Verify password
     const isPasswordValid = await bcrypt.compare(password, user.password)
+    console.log('🔑 Password validation:', isPasswordValid ? 'Valid' : 'Invalid')
+
     if (!isPasswordValid) {
+      console.log('❌ Password does not match')
       return res.status(401).json({
         success: false,
         message: 'Invalid credentials'
@@ -495,7 +527,7 @@ export const uploadProfilePicture = async (req, res, next) => {
 
     // Upload to Cloudinary
     const cloudinary = (await import('../config/cloudinary.js')).default
-    
+
     const result = await cloudinary.uploader.upload(req.file.path, {
       folder: 'user-profiles',
       public_id: `profile_${userId}_${Date.now()}`,
@@ -534,7 +566,7 @@ export const uploadProfilePicture = async (req, res, next) => {
     })
   } catch (error) {
     console.error('❌ Profile picture upload error:', error)
-    
+
     // Clean up local file if it exists
     if (req.file && req.file.path) {
       try {
@@ -544,7 +576,7 @@ export const uploadProfilePicture = async (req, res, next) => {
         console.error('❌ Error cleaning up file:', cleanupError)
       }
     }
-    
+
     next(error)
   }
 }

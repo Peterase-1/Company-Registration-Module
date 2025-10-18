@@ -88,53 +88,53 @@ export const registerUser = createAsyncThunk(
     try {
       console.log('📤 Sending registration data:', userData)
 
-      // 1. Create Firebase user first
-      const firebaseUser = await firebaseAuth.createUser(userData.email, userData.password)
-      console.log('✅ Firebase user created:', firebaseUser.uid)
+      // 1. Create user in backend database first
+      const response = await authAPI.register(userData)
+      console.log('✅ Backend user created successfully')
 
-      // 2. Send email verification
-      await firebaseAuth.sendEmailVerification(firebaseUser)
-      console.log('✅ Email verification sent')
-
-      // 3. Create user in your backend database
+      // 2. Try Firebase authentication (optional, don't block registration if it fails)
+      let firebaseUser = null
       try {
-        const response = await authAPI.register(userData)
-
-        return {
-          ...response.data,
-          firebaseUser: {
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            emailVerified: firebaseUser.emailVerified
-          }
+        // First try to sign in to see if user already exists
+        try {
+          firebaseUser = await firebaseAuth.signIn(userData.email, userData.password)
+          console.log('✅ Signed in to existing Firebase user:', firebaseUser.uid)
+        } catch (signInError) {
+          // If sign in fails, try to create new user
+          console.log('📝 No existing Firebase user, creating new one...')
+          firebaseUser = await firebaseAuth.createUser(userData.email, userData.password)
+          console.log('✅ Firebase user created:', firebaseUser.uid)
         }
-      } catch (backendError) {
-        // If backend fails but Firebase user was created, we need to handle this
-        console.warn('⚠️ Backend registration failed, but Firebase user was created:', backendError.message)
 
-        // Check if it's a "user already exists" error
-        if (backendError.response?.data?.message?.includes('already exists')) {
-          // User already exists in database, but Firebase user was created
-          // We need to delete the Firebase user since database user already exists
+        // 3. Send email verification if Firebase user exists
+        if (firebaseUser) {
           try {
-            await firebaseAuth.signOut()
-            console.log('✅ Firebase user signed out due to duplicate')
-          } catch (firebaseError) {
-            console.warn('⚠️ Could not sign out Firebase user:', firebaseError.message)
-          }
-
-          return {
-            success: true,
-            message: 'User already exists. Please try logging in.',
-            firebaseUser: null
+            await firebaseAuth.sendEmailVerification(firebaseUser)
+            console.log('✅ Email verification sent')
+          } catch (emailError) {
+            console.log('⚠️ Email verification failed, continuing with registration')
           }
         }
+      } catch (firebaseError) {
+        console.log('⚠️ Firebase authentication failed:', firebaseError.code)
+        console.log('📝 Registration successful without Firebase authentication')
+        // Don't throw error, continue without Firebase
+      }
 
-        // If it's a different error, re-throw it
-        throw backendError
+      return {
+        ...response.data,
+        firebaseUser: firebaseUser ? {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email,
+          emailVerified: firebaseUser.emailVerified
+        } : null
       }
     } catch (error) {
       console.error('❌ Registration error:', error)
+      // Only reject if it's a backend error, not Firebase error
+      if (error.response?.data?.message) {
+        return rejectWithValue(error.response.data.message)
+      }
       return rejectWithValue(error.message || 'Registration failed')
     }
   }
@@ -236,10 +236,10 @@ export const uploadProfilePicture = createAsyncThunk(
   async (file, { rejectWithValue }) => {
     try {
       console.log('📸 Uploading profile picture...', file.name)
-      
+
       const formData = new FormData()
       formData.append('profilePicture', file)
-      
+
       const response = await authAPI.uploadProfilePicture(formData)
       console.log('✅ Profile picture uploaded:', response.data)
       return response.data

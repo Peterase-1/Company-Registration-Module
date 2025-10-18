@@ -49,12 +49,12 @@ export const registerCompany = async (req, res, next) => {
     const companyResult = await pool.query(
       `INSERT INTO company_profile (
         owner_id, company_name, company_website, industry_type, year_of_establishment, 
-        about_company, social_links, address
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) 
+        about_company, social_links, address, city, state, country, postal_code
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) 
       RETURNING *`,
       [
         owner_id, company_name, website, industry, founded_date,
-        description, socialLinksJson, address
+        description, socialLinksJson, address, city, state, country, postal_code
       ]
     )
 
@@ -105,6 +105,12 @@ export const getCompanyProfile = async (req, res, next) => {
       founded_date: company.year_of_establishment,
       description: company.about_company,
       address: company.address,
+      city: company.city,
+      state: company.state,
+      country: company.country,
+      postal_code: company.postal_code,
+      phone_number: company.phone_number,
+      email: company.email,
       social_links: company.social_links,
       logo_url: company.logo_url,
       banner_url: company.banner_url,
@@ -112,10 +118,16 @@ export const getCompanyProfile = async (req, res, next) => {
       updated_at: company.updated_at
     }
 
-    console.log('🔍 Backend - Company data being returned:', {
-      logo_url: company.logo_url,
-      banner_url: company.banner_url,
-      company_name: company.company_name
+
+    console.log('🔍 Mapped company data being returned:', {
+      logo_url: mappedCompany.logo_url,
+      banner_url: mappedCompany.banner_url,
+      city: mappedCompany.city,
+      state: mappedCompany.state,
+      country: mappedCompany.country,
+      postal_code: mappedCompany.postal_code,
+      phone_number: mappedCompany.phone_number,
+      email: mappedCompany.email
     })
 
     res.json({
@@ -140,15 +152,29 @@ export const updateCompanyProfile = async (req, res, next) => {
       founded_date,
       website,
       address,
+      city,
+      state,
+      country,
+      postal_code,
+      phone_number,
+      email,
       social_links,
       logo_url,
-      banner_url
+      banner_url,
+      company_logo_url,
+      company_banner_url
     } = req.body
+
 
     // Convert social_links to JSON string if it's an object
     const socialLinksJson = typeof social_links === 'object'
       ? JSON.stringify(social_links)
       : social_links
+
+    // Use the correct field names (frontend sends company_logo_url and company_banner_url)
+    const finalLogoUrl = company_logo_url || logo_url
+    const finalBannerUrl = company_banner_url || banner_url
+
 
     // Update company profile with mapped field names
     const companyResult = await pool.query(
@@ -159,14 +185,23 @@ export const updateCompanyProfile = async (req, res, next) => {
         year_of_establishment = $5,
         company_website = $6,
         address = $7,
-        social_links = $8,
-        logo_url = $9,
-        banner_url = $10,
+        city = $8,
+        state = $9,
+        country = $10,
+        postal_code = $11,
+        phone_number = $12,
+        email = $13,
+        social_links = $14,
+        logo_url = $15,
+        banner_url = $16,
+        company_logo_url = $17,
+        company_banner_url = $18,
         updated_at = CURRENT_TIMESTAMP 
        WHERE owner_id = $1 RETURNING *`,
       [
         owner_id, company_name, industry, description, founded_date,
-        website, address, socialLinksJson, logo_url, banner_url
+        website, address, city, state, country, postal_code, phone_number, email,
+        socialLinksJson, finalLogoUrl, finalBannerUrl, finalLogoUrl, finalBannerUrl
       ]
     )
 
@@ -188,6 +223,12 @@ export const updateCompanyProfile = async (req, res, next) => {
       founded_date: company.year_of_establishment,
       description: company.about_company,
       address: company.address,
+      city: company.city,
+      state: company.state,
+      country: company.country,
+      postal_code: company.postal_code,
+      phone_number: company.phone_number,
+      email: company.email,
       social_links: company.social_links,
       logo_url: company.logo_url,
       banner_url: company.banner_url,

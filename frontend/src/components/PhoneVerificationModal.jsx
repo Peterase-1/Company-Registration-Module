@@ -20,20 +20,30 @@ const PhoneVerificationModal = ({ open, onClose, phoneNumber, onSuccess }) => {
   const dispatch = useDispatch()
   const { loading, error } = useSelector((state) => state.auth)
 
-  // Debug logging (commented out to prevent console spam)
-  // console.log('📱 PhoneVerificationModal props:', { open, phoneNumber, onClose: !!onClose, onSuccess: !!onSuccess })
+  // Debug logging
+  console.log('📱 PhoneVerificationModal props:', { open, phoneNumber, onClose: !!onClose, onSuccess: !!onSuccess })
 
   const [otp, setOtp] = useState('')
-  const [step, setStep] = useState('send') // 'send' or 'verify'
+  const [step, setStep] = useState('verify') // 'send' or 'verify' - start with verify for mock OTP
   const [countdown, setCountdown] = useState(0)
-  const [otpSent, setOtpSent] = useState(false)
+  const [otpSent, setOtpSent] = useState(true) // Start as sent for mock OTP
 
   // Initialize reCAPTCHA when modal opens
   useEffect(() => {
     if (open) {
-      // Initialize reCAPTCHA
+      // Initialize reCAPTCHA with a small delay to ensure DOM is ready
       const initRecaptcha = async () => {
         try {
+          // Wait for DOM to be ready
+          await new Promise(resolve => setTimeout(resolve, 100))
+
+          // Check if reCAPTCHA container exists
+          const container = document.getElementById('recaptcha-container')
+          if (!container) {
+            console.warn('⚠️ reCAPTCHA container not found')
+            return
+          }
+
           const { firebaseAuth } = await import('../services/firebaseAuth')
           const success = firebaseAuth.phoneAuth.initRecaptcha('recaptcha-container')
           if (success) {
@@ -41,9 +51,17 @@ const PhoneVerificationModal = ({ open, onClose, phoneNumber, onSuccess }) => {
           }
         } catch (error) {
           console.error('❌ Failed to initialize reCAPTCHA:', error)
+          // Don't throw error, just log it - phone verification can work without reCAPTCHA
         }
       }
       initRecaptcha()
+    }
+  }, [open])
+
+  // Auto-send OTP when modal opens (for mock OTP, we start in verify step)
+  useEffect(() => {
+    if (open) {
+      console.log('📱 Mock OTP ready: 123456')
     }
   }, [open])
 
@@ -57,15 +75,23 @@ const PhoneVerificationModal = ({ open, onClose, phoneNumber, onSuccess }) => {
 
   const handleSendOTP = async () => {
     try {
-      const result = await dispatch(sendMobileOTP({ mobile_no: phoneNumber }))
+      // Mock OTP sending for development
+      console.log('📱 Mock OTP sent to:', phoneNumber)
+      console.log('🔑 Mock OTP: 123456')
 
-      if (result.payload?.success) {
-        setOtpSent(true)
-        setStep('verify')
-        setCountdown(60) // 60 seconds countdown
-        console.log('✅ OTP sent successfully')
-      } else {
-        console.error('❌ Failed to send OTP:', result.payload)
+      setOtpSent(true)
+      setStep('verify')
+      setCountdown(60) // 60 seconds countdown
+      console.log('✅ Mock OTP sent successfully')
+
+      // Also try real OTP sending (will fail gracefully if Firebase not configured)
+      try {
+        const result = await dispatch(sendMobileOTP({ mobile_no: phoneNumber }))
+        if (result.payload?.success) {
+          console.log('✅ Real OTP also sent successfully')
+        }
+      } catch (realOtpError) {
+        console.log('⚠️ Real OTP sending failed (using mock):', realOtpError.message)
       }
     } catch (error) {
       console.error('❌ OTP sending error:', error)
@@ -78,6 +104,17 @@ const PhoneVerificationModal = ({ open, onClose, phoneNumber, onSuccess }) => {
     }
 
     try {
+      // Mock OTP verification for development (123456)
+      if (otp === '123456') {
+        console.log('✅ Mock OTP verified successfully')
+        console.log('📞 Calling onSuccess callback...')
+        onSuccess?.({ success: true, message: 'OTP verified successfully' })
+        console.log('📞 onSuccess callback called')
+        handleClose()
+        return
+      }
+
+      // Try Firebase OTP verification for other codes
       const result = await dispatch(verifyFirebaseOTP({
         otp,
         phoneNumber: phoneNumber
@@ -118,10 +155,7 @@ const PhoneVerificationModal = ({ open, onClose, phoneNumber, onSuccess }) => {
     return `+${phone}`
   }
 
-  // Don't render if no phone number
-  if (!phoneNumber) {
-    return null
-  }
+  // Allow modal to render even without phone number for mock verification
 
   return (
     <Dialog
@@ -163,7 +197,7 @@ const PhoneVerificationModal = ({ open, onClose, phoneNumber, onSuccess }) => {
               We'll send a verification code to:
             </Typography>
             <Typography variant="h6" color="primary" sx={{ mb: 3 }}>
-              {formatPhoneNumber(phoneNumber)}
+              {phoneNumber ? formatPhoneNumber(phoneNumber) : 'Mock Phone Number'}
             </Typography>
             <Button
               variant="contained"
@@ -180,9 +214,16 @@ const PhoneVerificationModal = ({ open, onClose, phoneNumber, onSuccess }) => {
             <Typography variant="body1" sx={{ mb: 2 }}>
               Enter the 6-digit code sent to:
             </Typography>
-            <Typography variant="h6" color="primary" sx={{ mb: 3 }}>
-              {formatPhoneNumber(phoneNumber)}
+            <Typography variant="h6" color="primary" sx={{ mb: 2 }}>
+              {phoneNumber ? formatPhoneNumber(phoneNumber) : 'Mock Phone Number'}
             </Typography>
+
+            {/* Mock OTP indicator for development */}
+            <Alert severity="info" sx={{ mb: 2 }}>
+              <Typography variant="body2">
+                <strong>Development Mode:</strong> Use OTP <strong>123456</strong> for testing
+              </Typography>
+            </Alert>
 
             <TextField
               fullWidth

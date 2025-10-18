@@ -1,25 +1,8 @@
-import React, { useMemo } from 'react'
-import ReactQuill from 'react-quill'
-import 'react-quill/dist/quill.snow.css'
+import React from 'react'
+import MDEditor from '@uiw/react-md-editor'
 import { Box, Typography } from '@mui/material'
 
 const RichTextEditor = ({ value, onChange, placeholder, error, helperText, label }) => {
-  const modules = useMemo(() => ({
-    toolbar: [
-      [{ 'header': [1, 2, 3, false] }],
-      ['bold', 'italic', 'underline', 'strike'],
-      ['link'],
-      [{ 'list': 'ordered' }, { 'list': 'bullet' }],
-      [{ 'indent': '-1' }, { 'indent': '+1' }],
-      [{ 'align': [] }],
-      ['clean']
-    ],
-  }), [])
-
-  const formats = [
-    'header', 'bold', 'italic', 'underline', 'strike',
-    'link', 'list', 'bullet', 'indent', 'align'
-  ]
 
   return (
     <Box sx={{ width: '100%' }}>
@@ -39,52 +22,38 @@ const RichTextEditor = ({ value, onChange, placeholder, error, helperText, label
 
       <Box
         sx={{
-          '& .ql-container': {
+          '& .w-md-editor': {
             border: error ? '1px solid #d32f2f' : '1px solid #e0e0e0',
             borderRadius: '8px',
-            borderTop: 'none',
-            fontSize: '0.875rem',
             fontFamily: 'Inter, sans-serif'
           },
-          '& .ql-toolbar': {
-            border: error ? '1px solid #d32f2f' : '1px solid #e0e0e0',
-            borderRadius: '8px 8px 0 0',
-            borderBottom: 'none',
-            backgroundColor: '#fafafa'
+          '& .w-md-editor-toolbar': {
+            backgroundColor: '#fafafa',
+            borderBottom: '1px solid #e0e0e0'
           },
-          '& .ql-editor': {
+          '& .w-md-editor-text': {
             minHeight: '120px',
             fontFamily: 'Inter, sans-serif',
             fontSize: '0.875rem',
+            lineHeight: 1.5
+          },
+          '& .w-md-editor-text-input': {
+            fontFamily: 'Inter, sans-serif',
+            fontSize: '0.875rem',
             lineHeight: 1.5,
-            '&.ql-blank::before': {
-              fontStyle: 'normal',
+            '&::placeholder': {
               color: '#999',
               fontFamily: 'Inter, sans-serif'
             }
-          },
-          '& .ql-toolbar .ql-stroke': {
-            stroke: '#666'
-          },
-          '& .ql-toolbar .ql-fill': {
-            fill: '#666'
-          },
-          '& .ql-toolbar button:hover': {
-            color: '#1976d2'
-          },
-          '& .ql-toolbar button.ql-active': {
-            color: '#1976d2',
-            backgroundColor: 'rgba(25, 118, 210, 0.1)'
           }
         }}
       >
-        <ReactQuill
-          theme="snow"
-          value={value}
+        <MDEditor
+          value={value || ''}
           onChange={onChange}
-          modules={modules}
-          formats={formats}
           placeholder={placeholder}
+          data-color-mode="light"
+          height={120}
         />
       </Box>
 
@@ -106,6 +75,7 @@ const RichTextEditor = ({ value, onChange, placeholder, error, helperText, label
 }
 
 export default RichTextEditor
+
 
 
 

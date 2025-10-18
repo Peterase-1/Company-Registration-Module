@@ -1,8 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { Container } from '@mui/material'
 import { useSelector } from 'react-redux'
-import { ToastContainer } from 'react-toastify'
-import 'react-toastify/dist/ReactToastify.css'
+// Using react-hot-toast instead of react-toastify
 
 // Pages
 import Login from './pages/Login'
@@ -90,17 +89,7 @@ function App() {
         </Routes>
       </Container>
 
-      <ToastContainer
-        position="top-right"
-        autoClose={5000}
-        hideProgressBar={false}
-        newestOnTop={false}
-        closeOnClick
-        rtl={false}
-        pauseOnFocusLoss
-        draggable
-        pauseOnHover
-      />
+      {/* Using react-hot-toast instead of react-toastify */}
     </>
   )
 }

@@ -3,8 +3,6 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import {
-  Container,
-  Paper,
   TextField,
   Button,
   Typography,
@@ -16,123 +14,206 @@ import {
   Link,
   Checkbox,
   FormControlLabel,
-  Select,
-  MenuItem,
-  FormControl,
-  InputLabel
+  Chip
 } from '@mui/material'
-import { Business, Lock, Email, Visibility, VisibilityOff, Phone } from '@mui/icons-material'
+import { Visibility, VisibilityOff } from '@mui/icons-material'
 import { registerUser, clearError } from '../store/slices/authSlice'
-import { toast } from 'react-toastify'
+import toast from 'react-hot-toast'
 import VerificationModal from '../components/VerificationModal'
 import PhoneVerificationModal from '../components/PhoneVerificationModal'
+import PhoneInput from 'react-phone-input-2'
+import 'react-phone-input-2/lib/style.css'
 
 const Register = () => {
   const dispatch = useDispatch()
   const navigate = useNavigate()
   const { loading, error } = useSelector((state) => state.auth)
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [verificationModalOpen, setVerificationModalOpen] = useState(false)
   const [phoneVerificationModalOpen, setPhoneVerificationModalOpen] = useState(false)
   const [userData, setUserData] = useState(null)
+  const [mobileError, setMobileError] = useState('')
 
-  const { register, handleSubmit, watch, setValue, formState: { errors } } = useForm({
+  const { register, handleSubmit, watch, setValue, clearErrors, formState: { errors } } = useForm({
     defaultValues: {
-      gender: 'm' // Default to male to prevent undefined
+      gender: 'm'
     }
   })
+
+  const password = watch('password')
 
   const onSubmit = async (data) => {
     try {
       console.log('📝 Form data received:', data)
+
+      // Manual validation for mobile number
+      if (!data.mobile_no || data.mobile_no.length < 10) {
+        setMobileError('Mobile number is required')
+        return
+      }
+
+      setMobileError('')
+
       const { confirmPassword, ...userData } = data
       const registrationData = {
         ...userData,
         signup_type: 'e'
       }
-      console.log('📤 Registration data to send:', registrationData)
 
+      console.log('📤 Sending registration data:', registrationData)
       const result = await dispatch(registerUser(registrationData)).unwrap()
 
-      if (result.message?.includes('already exists')) {
-        toast.warning('User already exists. Please try logging in.')
-        navigate('/login')
-      } else {
-        // Set user data before opening modal
-        setUserData({
-          email: data.email,
-          mobile: data.mobile_no
-        })
-
-        setPhoneVerificationModalOpen(true)
-        toast.success('Registration successful! Please verify your mobile number.')
+      if (result.token) {
+        localStorage.setItem('token', result.token)
       }
+
+      setUserData(userData) // Use the form data that was submitted
+      console.log('📱 Stored userData for verification:', userData)
+      setVerificationModalOpen(true)
+      toast.success('Registration successful! Please verify your email.')
     } catch (error) {
       console.error('❌ Registration error:', error)
-      toast.error(error || 'Registration failed')
+
+      // Show more specific error messages
+      let errorMessage = 'Registration failed'
+
+      if (error.includes('already exists') || error.includes('email') && error.includes('use')) {
+        errorMessage = 'An account with this email already exists. Please try logging in instead.'
+      } else if (error.includes('mobile') || error.includes('phone')) {
+        errorMessage = 'A mobile number is already registered with this account.'
+      } else if (error.includes('password')) {
+        errorMessage = 'Password requirements not met. Please check your password.'
+      } else if (error.includes('network') || error.includes('connection')) {
+        errorMessage = 'Network error. Please check your connection and try again.'
+      } else if (error) {
+        errorMessage = error
+      }
+
+      toast.error(errorMessage)
     }
   }
 
-  const handleVerifyOTP = async (otp) => {
-    try {
-      const developmentOTP = '123456'
+  const handleEmailVerificationSuccess = async (otp) => {
+    console.log('✅ Email verification OTP received:', otp)
 
-      if (otp === developmentOTP || otp === '123456') {
-        toast.success('Mobile number verified successfully!')
-        setVerificationModalOpen(false)
-        navigate('/dashboard')
-      } else {
-        toast.error('Invalid OTP. Please try again.')
-      }
-    } catch (error) {
-      console.error('❌ OTP verification error:', error)
-      toast.error('OTP verification failed')
+    // Mock email verification for development
+    if (otp === '123456') {
+      console.log('✅ Mock email verification successful')
+      toast.success('Email verified successfully!')
+      setVerificationModalOpen(false)
+
+      // Open phone verification modal
+      console.log('📱 Opening phone verification modal...')
+      console.log('📱 User data for phone verification:', userData)
+      setPhoneVerificationModalOpen(true)
+    } else {
+      toast.error('Invalid OTP. Please use 123456 for testing.')
     }
   }
 
   const handlePhoneVerificationSuccess = (result) => {
     console.log('✅ Phone verification successful:', result)
+    console.log('📞 handlePhoneVerificationSuccess called with result:', result)
     toast.success('Mobile number verified successfully!')
     setPhoneVerificationModalOpen(false)
 
-    // Refresh user data to get updated verification status
-    setTimeout(() => {
-      navigate('/dashboard')
-    }, 1000)
+    // Navigate to dashboard immediately
+    console.log('🚀 Navigating to dashboard...')
+    navigate('/dashboard')
   }
 
   const handleTogglePasswordVisibility = () => {
     setShowPassword(!showPassword)
   }
 
+  const handleToggleConfirmPasswordVisibility = () => {
+    setShowConfirmPassword(!showConfirmPassword)
+  }
+
+
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: '#f8f9fa' }}>
+    <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: 'white' }}>
       <Grid container spacing={0} sx={{ minHeight: '100vh' }}>
-        {/* Left Side - Gradient Background */}
+        {/* Left Side - Business Growth Image */}
         <Grid item xs={12} lg={6} sx={{ display: { xs: 'none', lg: 'flex' } }}>
           <Box
             sx={{
               width: '100%',
               height: '100vh',
-              background: 'linear-gradient(180deg, #8e24aa 0%, #7b1fa2 100%)',
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'white',
-              p: 6
+              p: 6,
+              position: 'relative',
+              overflow: 'hidden'
             }}
           >
-            <Typography
-              variant="h1"
+            {/* Business Growth Image */}
+            <Box
               sx={{
-                fontSize: '4rem',
-                fontWeight: 300,
-                opacity: 0.8,
-                textAlign: 'center'
+                width: '100%',
+                height: '60%',
+                background: 'url("/src/assets/business-growth.png") center/contain no-repeat',
+                backgroundSize: '80%',
+                mb: 4,
+                animation: 'fadeInUp 0.8s ease-out',
+                '@keyframes fadeInUp': {
+                  '0%': {
+                    opacity: 0,
+                    transform: 'translateY(30px)'
+                  },
+                  '100%': {
+                    opacity: 1,
+                    transform: 'translateY(0)'
+                  }
+                }
+              }}
+            />
+
+            {/* Welcome Text */}
+            <Box
+              sx={{
+                textAlign: 'center',
+                animation: 'fadeInUp 0.8s ease-out 0.3s both',
+                '@keyframes fadeInUp': {
+                  '0%': {
+                    opacity: 0,
+                    transform: 'translateY(30px)'
+                  },
+                  '100%': {
+                    opacity: 1,
+                    transform: 'translateY(0)'
+                  }
+                }
               }}
             >
-              IMG Placeholder
-            </Typography>
+              <Typography
+                variant="h4"
+                sx={{
+                  fontSize: '2rem',
+                  fontWeight: 700,
+                  color: '#1976d2',
+                  mb: 2,
+                  fontFamily: 'Inter, sans-serif'
+                }}
+              >
+                Join Us Today!
+              </Typography>
+              <Typography
+                variant="body1"
+                sx={{
+                  fontSize: '1.1rem',
+                  color: '#666',
+                  fontFamily: 'Inter, sans-serif',
+                  maxWidth: '400px',
+                  lineHeight: 1.6
+                }}
+              >
+                Create your company account and start your journey towards business success with our platform.
+              </Typography>
+            </Box>
           </Box>
         </Grid>
 
@@ -145,49 +226,24 @@ const Register = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              p: 4
+              p: 4,
+              bgcolor: 'white'
             }}
           >
             <Box sx={{ width: '100%', maxWidth: 400 }}>
-              {/* Logo Section */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, justifyContent: 'center', mb: 6 }}>
-                <Box
-                  sx={{
-                    width: 40,
-                    height: 40,
-                    background: '#1976d2',
-                    borderRadius: 2,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
-                  <Business sx={{ width: 24, height: 24, color: 'white' }} />
-                </Box>
-                <Typography
-                  variant="h4"
-                  sx={{
-                    fontSize: '1.5rem',
-                    fontWeight: 700,
-                    color: '#1a1a1a'
-                  }}
-                >
-                  Jobpilot
-                </Typography>
-              </Box>
-
               {/* Title */}
               <Typography
                 variant="h3"
                 sx={{
-                  fontSize: '1.875rem',
+                  fontSize: '1.5rem',
                   fontWeight: 700,
                   color: '#1a1a1a',
-                  mb: 2,
-                  textAlign: 'center'
+                  mb: 3,
+                  textAlign: 'center',
+                  fontFamily: 'Inter, sans-serif'
                 }}
               >
-                Create your account as a Company
+                Register as a Company
               </Typography>
 
               {error && (
@@ -207,7 +263,7 @@ const Register = () => {
               <Box
                 component="form"
                 onSubmit={handleSubmit(onSubmit)}
-                sx={{ '& > *': { mb: 3 } }}
+                sx={{ '& > *': { mb: 2 } }}
               >
                 {/* Full Name Field */}
                 <Box>
@@ -217,19 +273,19 @@ const Register = () => {
                       fontSize: '0.875rem',
                       fontWeight: 500,
                       color: '#1a1a1a',
-                      mb: 1
+                      mb: 1,
+                      fontFamily: 'Inter, sans-serif'
                     }}
                   >
-                    Full name
+                    Full Name
                   </Typography>
                   <TextField
                     fullWidth
-                    id="full_name"
-                    autoComplete="name"
-                    placeholder="Enter your full name"
+                    id="fullName"
+                    placeholder="Enter Your Full Name"
                     sx={{
                       '& .MuiOutlinedInput-root': {
-                        height: '48px',
+                        height: '40px',
                         borderRadius: 2,
                         backgroundColor: 'white',
                         '& fieldset': {
@@ -251,12 +307,12 @@ const Register = () => {
                         message: 'Full name must be at least 2 characters'
                       }
                     })}
-                    error={!!errors.full_name}
-                    helperText={errors.full_name?.message}
+                    error={!!errors.fullName}
+                    helperText={errors.fullName?.message}
                   />
                 </Box>
 
-                {/* Email Field */}
+                {/* Mobile Number Field */}
                 <Box>
                   <Typography
                     variant="body2"
@@ -264,19 +320,77 @@ const Register = () => {
                       fontSize: '0.875rem',
                       fontWeight: 500,
                       color: '#1a1a1a',
-                      mb: 1
+                      mb: 1,
+                      fontFamily: 'Inter, sans-serif'
                     }}
                   >
-                    Email ID
+                    Mobile No
+                  </Typography>
+                  <PhoneInput
+                    country={'in'}
+                    value={watch('mobile_no') || ''}
+                    onChange={(value) => {
+                      setValue('mobile_no', value)
+                      // Clear mobile error when user types
+                      if (mobileError) {
+                        setMobileError('')
+                      }
+                    }}
+                    inputStyle={{
+                      width: '100%',
+                      height: '40px',
+                      borderRadius: '8px',
+                      border: '1px solid #e0e0e0',
+                      fontSize: '16px',
+                      fontFamily: 'Inter, sans-serif'
+                    }}
+                    buttonStyle={{
+                      borderRadius: '8px 0 0 8px',
+                      border: '1px solid #e0e0e0',
+                      borderRight: 'none'
+                    }}
+                    containerStyle={{
+                      width: '100%'
+                    }}
+                  />
+                  {(errors.mobile_no || mobileError) && (
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: '#f44336',
+                        fontSize: '0.75rem',
+                        mt: 0.5,
+                        display: 'block'
+                      }}
+                    >
+                      {errors.mobile_no?.message || mobileError}
+                    </Typography>
+                  )}
+                </Box>
+
+                {/* Organization Email Field */}
+                <Box>
+                  <Typography
+                    variant="body2"
+                    sx={{
+                      fontSize: '0.875rem',
+                      fontWeight: 500,
+                      color: '#1a1a1a',
+                      mb: 1,
+                      fontFamily: 'Inter, sans-serif'
+                    }}
+                  >
+                    Organization Email
                   </Typography>
                   <TextField
                     fullWidth
                     id="email"
-                    autoComplete="email"
-                    placeholder="Enter email address"
+                    type="email"
+                    autoComplete="username"
+                    placeholder="Official Email"
                     sx={{
                       '& .MuiOutlinedInput-root': {
-                        height: '48px',
+                        height: '40px',
                         borderRadius: 2,
                         backgroundColor: 'white',
                         '& fieldset': {
@@ -303,7 +417,7 @@ const Register = () => {
                   />
                 </Box>
 
-                {/* Mobile Number Field */}
+                {/* Gender Selection */}
                 <Box>
                   <Typography
                     variant="body2"
@@ -311,252 +425,237 @@ const Register = () => {
                       fontSize: '0.875rem',
                       fontWeight: 500,
                       color: '#1a1a1a',
-                      mb: 1
-                    }}
-                  >
-                    Mobile Number
-                  </Typography>
-                  <TextField
-                    fullWidth
-                    id="mobile_no"
-                    autoComplete="tel"
-                    placeholder="Enter mobile number"
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        height: '48px',
-                        borderRadius: 2,
-                        backgroundColor: 'white',
-                        '& fieldset': {
-                          borderColor: '#e0e0e0'
-                        },
-                        '&:hover fieldset': {
-                          borderColor: '#e0e0e0'
-                        },
-                        '&.Mui-focused fieldset': {
-                          borderColor: '#1976d2',
-                          boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.2)'
-                        }
-                      }
-                    }}
-                    {...register('mobile_no', {
-                      required: 'Mobile number is required',
-                      pattern: {
-                        value: /^\+?[1-9]\d{1,14}$/,
-                        message: 'Invalid mobile number'
-                      }
-                    })}
-                    error={!!errors.mobile_no}
-                    helperText={errors.mobile_no?.message}
-                  />
-                </Box>
-
-                {/* Gender Field */}
-                <Box>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontSize: '0.875rem',
-                      fontWeight: 500,
-                      color: '#1a1a1a',
-                      mb: 1
+                      mb: 1,
+                      fontFamily: 'Inter, sans-serif'
                     }}
                   >
                     Gender
                   </Typography>
-                  <FormControl fullWidth>
-                    <Select
-                      id="gender"
-                      value={watch('gender') || 'm'}
-                      sx={{
-                        height: '48px',
-                        borderRadius: 2,
-                        backgroundColor: 'white',
-                        '& fieldset': {
-                          borderColor: '#e0e0e0'
-                        },
-                        '&:hover fieldset': {
-                          borderColor: '#e0e0e0'
-                        },
-                        '&.Mui-focused fieldset': {
-                          borderColor: '#1976d2',
-                          boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.2)'
-                        }
-                      }}
-                      {...register('gender', {
-                        required: 'Gender is required'
-                      })}
-                      error={!!errors.gender}
-                    >
-                      <MenuItem value="m">Male</MenuItem>
-                      <MenuItem value="f">Female</MenuItem>
-                      <MenuItem value="o">Other</MenuItem>
-                    </Select>
-                    {errors.gender && (
-                      <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.75 }}>
-                        {errors.gender.message}
-                      </Typography>
-                    )}
-                  </FormControl>
+                  <Box sx={{ display: 'flex', gap: 1 }}>
+                    {[
+                      { display: 'Male', value: 'm' },
+                      { display: 'Female', value: 'f' },
+                      { display: 'Other', value: 'o' }
+                    ].map(({ display, value }) => (
+                      <Chip
+                        key={value}
+                        label={display}
+                        onClick={() => setValue('gender', value)}
+                        variant={watch('gender') === value ? 'filled' : 'outlined'}
+                        sx={{
+                          borderRadius: 2,
+                          fontFamily: 'Inter, sans-serif',
+                          '&.MuiChip-filled': {
+                            backgroundColor: '#1976d2',
+                            color: 'white'
+                          },
+                          '&.MuiChip-outlined': {
+                            borderColor: '#e0e0e0',
+                            color: '#1a1a1a'
+                          }
+                        }}
+                      />
+                    ))}
+                  </Box>
                 </Box>
 
-                {/* Password Field */}
-                <Box>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontSize: '0.875rem',
-                      fontWeight: 500,
-                      color: '#1a1a1a',
-                      mb: 1
-                    }}
-                  >
-                    Enter your password
-                  </Typography>
-                  <TextField
-                    fullWidth
-                    type={showPassword ? 'text' : 'password'}
-                    id="password"
-                    autoComplete="new-password"
-                    placeholder="Enter password"
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        height: '48px',
-                        borderRadius: 2,
-                        backgroundColor: 'white',
-                        '& fieldset': {
-                          borderColor: '#e0e0e0'
-                        },
-                        '&:hover fieldset': {
-                          borderColor: '#e0e0e0'
-                        },
-                        '&.Mui-focused fieldset': {
-                          borderColor: '#1976d2',
-                          boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.2)'
-                        }
-                      }
-                    }}
-                    InputProps={{
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <Button
-                            onClick={handleTogglePasswordVisibility}
-                            edge="end"
-                            sx={{ minWidth: 'auto', p: 1 }}
-                          >
-                            {showPassword ? <VisibilityOff /> : <Visibility />}
-                          </Button>
-                        </InputAdornment>
-                      )
-                    }}
-                    {...register('password', {
-                      required: 'Password is required',
-                      minLength: {
-                        value: 6,
-                        message: 'Password must be at least 6 characters'
-                      }
-                    })}
-                    error={!!errors.password}
-                    helperText={errors.password?.message}
-                  />
-                </Box>
-
-                {/* Confirm Password Field */}
-                <Box>
-                  <Typography
-                    variant="body2"
-                    sx={{
-                      fontSize: '0.875rem',
-                      fontWeight: 500,
-                      color: '#1a1a1a',
-                      mb: 1
-                    }}
-                  >
-                    Confirm Password
-                  </Typography>
-                  <TextField
-                    fullWidth
-                    type={showPassword ? 'text' : 'password'}
-                    id="confirmPassword"
-                    autoComplete="new-password"
-                    placeholder="Confirm password"
-                    sx={{
-                      '& .MuiOutlinedInput-root': {
-                        height: '48px',
-                        borderRadius: 2,
-                        backgroundColor: 'white',
-                        '& fieldset': {
-                          borderColor: '#e0e0e0'
-                        },
-                        '&:hover fieldset': {
-                          borderColor: '#e0e0e0'
-                        },
-                        '&.Mui-focused fieldset': {
-                          borderColor: '#1976d2',
-                          boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.2)'
-                        }
-                      }
-                    }}
-                    InputProps={{
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <Button
-                            onClick={handleTogglePasswordVisibility}
-                            edge="end"
-                            sx={{ minWidth: 'auto', p: 1 }}
-                          >
-                            {showPassword ? <VisibilityOff /> : <Visibility />}
-                          </Button>
-                        </InputAdornment>
-                      )
-                    }}
-                    {...register('confirmPassword', {
-                      required: 'Please confirm your password',
-                      validate: value => value === watch('password') || 'Passwords do not match'
-                    })}
-                    error={!!errors.confirmPassword}
-                    helperText={errors.confirmPassword?.message}
-                  />
-                </Box>
-
-                {/* Terms & Policy Checkbox */}
-                <FormControlLabel
-                  control={
-                    <Checkbox
-                      {...register('terms', { required: 'You must agree to the terms' })}
-                      sx={{ color: '#1976d2' }}
-                    />
-                  }
-                  label={
+                {/* Password Fields - Horizontal Layout */}
+                <Box sx={{ display: 'flex', gap: 2 }}>
+                  {/* Password Field */}
+                  <Box sx={{ flex: 1 }}>
                     <Typography
                       variant="body2"
                       sx={{
                         fontSize: '0.875rem',
-                        color: '#666'
+                        fontWeight: 500,
+                        color: '#1a1a1a',
+                        mb: 1,
+                        fontFamily: 'Inter, sans-serif'
                       }}
                     >
-                      I've read and agree with your{' '}
-                      <Link
-                        href="#"
+                      Password
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      type={showPassword ? 'text' : 'password'}
+                      id="password"
+                      autoComplete="new-password"
+                      placeholder="Enter password"
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          height: '40px',
+                          borderRadius: 2,
+                          backgroundColor: 'white',
+                          '& fieldset': {
+                            borderColor: '#e0e0e0'
+                          },
+                          '&:hover fieldset': {
+                            borderColor: '#e0e0e0'
+                          },
+                          '&.Mui-focused fieldset': {
+                            borderColor: '#1976d2',
+                            boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.2)'
+                          }
+                        }
+                      }}
+                      InputProps={{
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <Button
+                              onClick={handleTogglePasswordVisibility}
+                              edge="end"
+                              sx={{ minWidth: 'auto', p: 1 }}
+                            >
+                              {showPassword ? <VisibilityOff /> : <Visibility />}
+                            </Button>
+                          </InputAdornment>
+                        )
+                      }}
+                      {...register('password', {
+                        required: 'Password is required',
+                        minLength: {
+                          value: 6,
+                          message: 'Password must be at least 6 characters'
+                        }
+                      })}
+                      error={!!errors.password}
+                      helperText={errors.password?.message}
+                    />
+                  </Box>
+
+                  {/* Confirm Password Field */}
+                  <Box sx={{ flex: 1 }}>
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontSize: '0.875rem',
+                        fontWeight: 500,
+                        color: '#1a1a1a',
+                        mb: 1,
+                        fontFamily: 'Inter, sans-serif'
+                      }}
+                    >
+                      Confirm Password
+                    </Typography>
+                    <TextField
+                      fullWidth
+                      type={showConfirmPassword ? 'text' : 'password'}
+                      id="confirmPassword"
+                      autoComplete="new-password"
+                      placeholder="Confirm password"
+                      sx={{
+                        '& .MuiOutlinedInput-root': {
+                          height: '40px',
+                          borderRadius: 2,
+                          backgroundColor: 'white',
+                          '& fieldset': {
+                            borderColor: '#e0e0e0'
+                          },
+                          '&:hover fieldset': {
+                            borderColor: '#e0e0e0'
+                          },
+                          '&.Mui-focused fieldset': {
+                            borderColor: '#1976d2',
+                            boxShadow: '0 0 0 2px rgba(25, 118, 210, 0.2)'
+                          }
+                        }
+                      }}
+                      InputProps={{
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <Button
+                              onClick={handleToggleConfirmPasswordVisibility}
+                              edge="end"
+                              sx={{ minWidth: 'auto', p: 1 }}
+                            >
+                              {showConfirmPassword ? <VisibilityOff /> : <Visibility />}
+                            </Button>
+                          </InputAdornment>
+                        )
+                      }}
+                      {...register('confirmPassword', {
+                        required: 'Please confirm your password',
+                        validate: value => value === password || 'Passwords do not match'
+                      })}
+                      error={!!errors.confirmPassword}
+                      helperText={errors.confirmPassword?.message}
+                    />
+                  </Box>
+                </Box>
+
+                {/* Terms and Conditions */}
+                <Box>
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        {...register('termsAccepted', {
+                          required: 'You must accept the terms and conditions'
+                        })}
                         sx={{
                           color: '#1976d2',
-                          textDecoration: 'none',
-                          fontWeight: 500,
-                          '&:hover': {
-                            textDecoration: 'underline'
+                          '&.Mui-checked': {
+                            color: '#1976d2'
                           }
                         }}
+                      />
+                    }
+                    label={
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontSize: '0.75rem',
+                          color: '#666',
+                          fontFamily: 'Inter, sans-serif',
+                          lineHeight: 1.4
+                        }}
                       >
-                        Terms of Services
-                      </Link>
+                        All your information is collected, stored and processed as per our data processing guidelines, by signing on hereto, you agree to our{' '}
+                        <Link
+                          href="#"
+                          sx={{
+                            color: '#1976d2',
+                            textDecoration: 'none',
+                            fontWeight: 500,
+                            '&:hover': {
+                              textDecoration: 'underline'
+                            }
+                          }}
+                        >
+                          Privacy Policy
+                        </Link>
+                        {' '}and{' '}
+                        <Link
+                          href="#"
+                          sx={{
+                            color: '#1976d2',
+                            textDecoration: 'none',
+                            fontWeight: 500,
+                            '&:hover': {
+                              textDecoration: 'underline'
+                            }
+                          }}
+                        >
+                          Terms of Use
+                        </Link>
+                        .
+                      </Typography>
+                    }
+                    sx={{ alignItems: 'flex-start' }}
+                  />
+                  {errors.termsAccepted && (
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        color: '#f44336',
+                        fontSize: '0.75rem',
+                        mt: 0.5,
+                        display: 'block'
+                      }}
+                    >
+                      {errors.termsAccepted.message}
                     </Typography>
-                  }
-                  sx={{ mt: 2, mb: 2 }}
-                />
-                {errors.terms && (
-                  <Typography variant="caption" color="error" sx={{ display: 'block', mb: 2 }}>
-                    {errors.terms.message}
-                  </Typography>
-                )}
+                  )}
+                </Box>
 
                 {/* Register Button */}
                 <Button
@@ -564,12 +663,13 @@ const Register = () => {
                   fullWidth
                   variant="contained"
                   sx={{
-                    height: '48px',
+                    height: '40px',
                     backgroundColor: '#1976d2',
                     borderRadius: 2,
                     textTransform: 'none',
                     fontSize: '1rem',
                     fontWeight: 500,
+                    fontFamily: 'Inter, sans-serif',
                     '&:hover': {
                       backgroundColor: '#1565c0'
                     },
@@ -582,7 +682,7 @@ const Register = () => {
                   }}
                   disabled={loading}
                 >
-                  {loading ? <CircularProgress size={24} color="inherit" /> : 'Create Account'}
+                  {loading ? <CircularProgress size={24} color="inherit" /> : 'Register'}
                 </Button>
 
                 {/* Footer Text */}
@@ -591,7 +691,8 @@ const Register = () => {
                     variant="body2"
                     sx={{
                       fontSize: '0.875rem',
-                      color: '#666'
+                      color: '#666',
+                      fontFamily: 'Inter, sans-serif'
                     }}
                   >
                     Already have an account ?{' '}
@@ -602,6 +703,7 @@ const Register = () => {
                         color: '#1976d2',
                         textDecoration: 'none',
                         fontWeight: 500,
+                        fontFamily: 'Inter, sans-serif',
                         '&:hover': {
                           textDecoration: 'underline'
                         }
@@ -617,25 +719,23 @@ const Register = () => {
         </Grid>
       </Grid>
 
-      {/* Verification Modal */}
+      {/* Email Verification Modal */}
       <VerificationModal
         open={verificationModalOpen}
         onClose={() => setVerificationModalOpen(false)}
-        onVerify={handleVerifyOTP}
+        onVerify={handleEmailVerificationSuccess}
         userEmail={userData?.email}
-        userMobile={userData?.mobile}
+        userMobile={userData?.mobile_no}
         loading={loading}
       />
 
       {/* Phone Verification Modal */}
-      {userData?.mobile && (
-        <PhoneVerificationModal
-          open={phoneVerificationModalOpen}
-          onClose={() => setPhoneVerificationModalOpen(false)}
-          onSuccess={handlePhoneVerificationSuccess}
-          phoneNumber={userData.mobile}
-        />
-      )}
+      <PhoneVerificationModal
+        open={phoneVerificationModalOpen}
+        onClose={() => setPhoneVerificationModalOpen(false)}
+        onSuccess={handlePhoneVerificationSuccess}
+        phoneNumber={userData?.mobile_no || 'Mock Phone Number'}
+      />
     </Box>
   )
 }

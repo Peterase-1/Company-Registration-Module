@@ -173,29 +173,55 @@ export const validationRules = {
     }
   },
 
-  // Individual social link fields
+  // Phone number validation
+  phone_number: {
+    required: 'Phone number is required',
+    pattern: {
+      value: /^[\+]?[1-9][\d]{0,15}$/,
+      message: 'Please enter a valid phone number'
+    }
+  },
+
+  // Email validation
+  email: {
+    required: 'Email is required',
+    pattern: {
+      value: /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i,
+      message: 'Please enter a valid email address'
+    }
+  },
+
+  // Website validation
+  website: {
+    pattern: {
+      value: /^https?:\/\/(www\.)?[a-zA-Z0-9-]+\.[a-zA-Z]{2,}(\/.*)?$/,
+      message: 'Please enter a valid website URL (e.g., https://example.com)'
+    }
+  },
+
+  // Individual social link fields (optional with flexible validation)
   linkedin: {
     pattern: {
-      value: /^https?:\/\/(www\.)?linkedin\.com\/.+/,
-      message: 'LinkedIn must be a valid LinkedIn URL'
+      value: /^(https?:\/\/(www\.)?linkedin\.com\/.+|https:\/\/linkedin\.com\/your-company)$/,
+      message: 'LinkedIn must be a valid LinkedIn URL or placeholder'
     }
   },
   twitter: {
     pattern: {
-      value: /^https?:\/\/(www\.)?twitter\.com\/.+/,
-      message: 'Twitter must be a valid Twitter URL'
+      value: /^(https?:\/\/(www\.)?twitter\.com\/.+|https:\/\/twitter\.com\/your-company)$/,
+      message: 'Twitter must be a valid Twitter URL or placeholder'
     }
   },
   facebook: {
     pattern: {
-      value: /^https?:\/\/(www\.)?facebook\.com\/.+/,
-      message: 'Facebook must be a valid Facebook URL'
+      value: /^(https?:\/\/(www\.)?facebook\.com\/.+|https:\/\/facebook\.com\/your-company)$/,
+      message: 'Facebook must be a valid Facebook URL or placeholder'
     }
   },
   instagram: {
     pattern: {
-      value: /^https?:\/\/(www\.)?instagram\.com\/.+/,
-      message: 'Instagram must be a valid Instagram URL'
+      value: /^(https?:\/\/(www\.)?instagram\.com\/.+|https:\/\/instagram\.com\/your-company)$/,
+      message: 'Instagram must be a valid Instagram URL or placeholder'
     }
   }
 }

@@ -69,12 +69,14 @@ import {
   FaArrowRight,
   FaArrowLeft
 } from 'react-icons/fa'
-import { toast } from 'react-toastify'
+import toast from 'react-hot-toast'
 import { updateCompanyProfile, getCompanyProfile } from '../store/slices/companySlice'
 import ImageUploader from '../components/ImageUploader'
 import RichTextEditor from '../components/RichTextEditor'
 import { getValidationRules, getPlaceholder, getHelperText } from '../utils/validation'
 import { countryCodes } from '../utils/countryCodes'
+import PhoneInput from 'react-phone-input-2'
+import 'react-phone-input-2/lib/style.css'
 
 const steps = [
   { label: 'Company Info', icon: <FaUser /> },
@@ -149,7 +151,6 @@ const UpdateCompanyProfile = () => {
       country: '',
       postal_code: '',
       map_location: '',
-      phone_country_code: '+880',
       phone_number: '',
       email: '',
       social_links: {
@@ -288,7 +289,7 @@ const UpdateCompanyProfile = () => {
       case 0: return ['company_name', 'description']
       case 1: return ['organization_type', 'industry', 'team_size', 'founded_date', 'website', 'company_vision']
       case 2: return []
-      case 3: return ['map_location', 'phone_number', 'email']
+      case 3: return ['address', 'city', 'state', 'country', 'postal_code', 'map_location', 'phone_number', 'email']
       default: return []
     }
   }
@@ -321,11 +322,13 @@ const UpdateCompanyProfile = () => {
         social_links: socialLinks.reduce((acc, link) => {
           if (link.url.trim()) {
             acc[link.platform] = link.url
+          } else {
+            // Add placeholder if no URL provided
+            acc[link.platform] = `https://${link.platform}.com/your-company`
           }
           return acc
         }, {}),
         map_location: mergedData.map_location,
-        phone_country_code: mergedData.phone_country_code,
         phone_number: mergedData.phone_number,
         email: mergedData.email,
         company_logo_url: logoUrl || '',
@@ -884,7 +887,7 @@ const UpdateCompanyProfile = () => {
 
                       <TextField
                         fullWidth
-                        placeholder="Profile link/url..."
+                        placeholder={`https://${link.platform}.com/your-company`}
                         value={link.url}
                         onChange={(e) => updateSocialLink(link.id, 'url', e.target.value)}
                         sx={{
@@ -960,6 +963,281 @@ const UpdateCompanyProfile = () => {
         return (
           <Box>
             <Grid container spacing={3}>
+              {/* Address */}
+              <Grid item xs={12}>
+                <Controller
+                  name="address"
+                  control={control}
+                  rules={getValidationRules('address', true)}
+                  render={({ field, fieldState: { error } }) => (
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Address
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        placeholder={getPlaceholder('address')}
+                        error={!!error}
+                        helperText={error?.message || getHelperText('address', true)}
+                        InputProps={{
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <FaMapMarkerAlt style={{ color: '#666' }} />
+                            </InputAdornment>
+                          )
+                        }}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
+                  )}
+                />
+              </Grid>
+
+              {/* City, State, Country Row */}
+              <Grid item xs={12} md={4}>
+                <Controller
+                  name="city"
+                  control={control}
+                  rules={getValidationRules('city', true)}
+                  render={({ field, fieldState: { error } }) => (
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        City
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        placeholder={getPlaceholder('city')}
+                        error={!!error}
+                        helperText={error?.message || getHelperText('city', true)}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
+                  )}
+                />
+              </Grid>
+
+              <Grid item xs={12} md={4}>
+                <Controller
+                  name="state"
+                  control={control}
+                  rules={getValidationRules('state', true)}
+                  render={({ field, fieldState: { error } }) => (
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        State
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        placeholder={getPlaceholder('state')}
+                        error={!!error}
+                        helperText={error?.message || getHelperText('state', true)}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
+                  )}
+                />
+              </Grid>
+
+              <Grid item xs={12} md={4}>
+                <Controller
+                  name="country"
+                  control={control}
+                  rules={getValidationRules('country', true)}
+                  render={({ field, fieldState: { error } }) => (
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Country
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        placeholder={getPlaceholder('country')}
+                        error={!!error}
+                        helperText={error?.message || getHelperText('country', true)}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
+                  )}
+                />
+              </Grid>
+
+              {/* Postal Code */}
+              <Grid item xs={12} md={6}>
+                <Controller
+                  name="postal_code"
+                  control={control}
+                  rules={getValidationRules('postal_code', true)}
+                  render={({ field, fieldState: { error } }) => (
+                    <Box>
+                      <Typography
+                        variant="body1"
+                        sx={{
+                          mb: 1,
+                          fontWeight: 500,
+                          color: '#1a1a1a',
+                          fontSize: '0.875rem',
+                          fontFamily: 'Inter, sans-serif'
+                        }}
+                      >
+                        Postal Code
+                      </Typography>
+                      <TextField
+                        {...field}
+                        fullWidth
+                        placeholder={getPlaceholder('postal_code')}
+                        error={!!error}
+                        helperText={error?.message || getHelperText('postal_code', true)}
+                        sx={{
+                          '& .MuiOutlinedInput-root': {
+                            borderRadius: '8px',
+                            '& fieldset': {
+                              borderColor: error ? '#d32f2f' : '#e0e0e0',
+                              borderWidth: '1px'
+                            },
+                            '&:hover fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            },
+                            '&.Mui-focused fieldset': {
+                              borderColor: error ? '#d32f2f' : '#1976d2',
+                              borderWidth: '1px'
+                            }
+                          },
+                          '& .MuiInputBase-input': {
+                            fontFamily: 'Inter, sans-serif',
+                            fontSize: '0.875rem',
+                            padding: '12px 16px'
+                          }
+                        }}
+                      />
+                    </Box>
+                  )}
+                />
+              </Grid>
+
               {/* Map Location */}
               <Grid item xs={12}>
                 <Controller
@@ -1035,97 +1313,51 @@ const UpdateCompanyProfile = () => {
                 >
                   Phone
                 </Typography>
-                <Box sx={{ display: 'flex', gap: 2 }}>
-                  <Controller
-                    name="phone_country_code"
-                    control={control}
-                    render={({ field }) => (
-                      <FormControl sx={{ minWidth: 140 }}>
-                        <Select
-                          {...field}
-                          displayEmpty
-                          sx={{
-                            '& .MuiOutlinedInput-root': {
-                              borderRadius: '8px',
-                              '& fieldset': {
-                                borderColor: '#e0e0e0',
-                                borderWidth: '1px'
-                              },
-                              '&:hover fieldset': {
-                                borderColor: '#1976d2',
-                                borderWidth: '1px'
-                              },
-                              '&.Mui-focused fieldset': {
-                                borderColor: '#1976d2',
-                                borderWidth: '1px'
-                              }
-                            },
-                            '& .MuiSelect-select': {
-                              fontFamily: 'Inter, sans-serif',
-                              fontSize: '0.875rem',
-                              padding: '12px 16px'
-                            }
-                          }}
-                        >
-                          {countryCodes.map((country) => (
-                            <MenuItem key={country.code} value={country.code}>
-                              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                <Typography sx={{ fontSize: '1.2rem' }}>{country.flag}</Typography>
-                                <Typography sx={{ fontFamily: 'Inter, sans-serif', fontSize: '0.875rem' }}>
-                                  {country.code}
-                                </Typography>
-                              </Box>
-                            </MenuItem>
-                          ))}
-                        </Select>
-                      </FormControl>
-                    )}
-                  />
-
-                  <Controller
-                    name="phone_number"
-                    control={control}
-                    rules={{ required: 'Phone number is required' }}
-                    render={({ field, fieldState: { error } }) => (
-                      <TextField
-                        {...field}
-                        fullWidth
-                        placeholder="Phone number..."
-                        error={!!error}
-                        helperText={error?.message}
-                        InputProps={{
-                          startAdornment: (
-                            <InputAdornment position="start">
-                              <FaPhone style={{ color: '#666' }} />
-                            </InputAdornment>
-                          )
-                        }}
-                        sx={{
-                          '& .MuiOutlinedInput-root': {
-                            borderRadius: '8px',
-                            '& fieldset': {
-                              borderColor: error ? '#d32f2f' : '#e0e0e0',
-                              borderWidth: '1px'
-                            },
-                            '&:hover fieldset': {
-                              borderColor: error ? '#d32f2f' : '#1976d2',
-                              borderWidth: '1px'
-                            },
-                            '&.Mui-focused fieldset': {
-                              borderColor: error ? '#d32f2f' : '#1976d2',
-                              borderWidth: '1px'
-                            }
-                          },
-                          '& .MuiInputBase-input': {
-                            fontFamily: 'Inter, sans-serif',
-                            fontSize: '0.875rem',
-                            padding: '12px 16px'
-                          }
-                        }}
-                      />
-                    )}
-                  />
-                </Box>
+                <Controller
+                  name="phone_number"
+                  control={control}
+                  rules={getValidationRules('phone_number', true)}
+                  render={({ field, fieldState: { error } }) => (
+                    <PhoneInput
+                      country={'bd'}
+                      value={field.value || ''}
+                      onChange={(value) => {
+                        field.onChange(value)
+                      }}
+                      inputStyle={{
+                        width: '100%',
+                        height: '48px',
+                        borderRadius: '8px',
+                        border: error ? '1px solid #d32f2f' : '1px solid #e0e0e0',
+                        fontSize: '16px',
+                        fontFamily: 'Inter, sans-serif',
+                        paddingLeft: '48px'
+                      }}
+                      buttonStyle={{
+                        borderRadius: '8px 0 0 8px',
+                        border: error ? '1px solid #d32f2f' : '1px solid #e0e0e0',
+                        borderRight: 'none',
+                        backgroundColor: '#f5f5f5'
+                      }}
+                      containerStyle={{
+                        width: '100%'
+                      }}
+                    />
+                  )}
+                />
+                {errors.phone_number && (
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      color: '#d32f2f',
+                      fontSize: '0.75rem',
+                      mt: 0.5,
+                      display: 'block'
+                    }}
+                  >
+                    {errors.phone_number?.message}
+                  </Typography>
+                )}
               </Grid>
 
               {/* Email */}

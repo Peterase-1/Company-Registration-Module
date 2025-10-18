@@ -376,8 +376,20 @@ const Dashboard = () => {
             >
               <CardContent sx={{ p: 6 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 6 }}>
-                  <Avatar sx={{ bgcolor: '#1976d2', mr: 2, width: 56, height: 56 }}>
-                    <Person sx={{ fontSize: 30, color: '#ffffff' }} />
+                  <Avatar
+                    src={user?.profile_picture_url}
+                    sx={{
+                      bgcolor: '#1976d2',
+                      mr: 2,
+                      width: 56,
+                      height: 56,
+                      fontSize: '1.5rem',
+                      fontWeight: 700,
+                      fontFamily: 'Inter, sans-serif'
+                    }}
+                  >
+                    {user?.profile_picture_url ? null : <Person sx={{ fontSize: 30, color: '#ffffff' }} />}
+                    {!user?.profile_picture_url && user?.full_name?.charAt(0)?.toUpperCase()}
                   </Avatar>
                   <Box>
                     <Typography
@@ -626,11 +638,66 @@ const Dashboard = () => {
                               fontFamily: 'Inter, sans-serif'
                             }}
                           >
-                            {company.address}, {company.city}, {company.state} {company.postal_code}
+                            {company.address}
+                            {company.city && `, ${company.city}`}
+                            {company.state && `, ${company.state}`}
+                            {company.postal_code && ` ${company.postal_code}`}
+                            {company.country && `, ${company.country}`}
                           </Typography>
                         </Box>
                       </Box>
                     </Grid>
+
+                    {/* Contact Information */}
+                    {(company.phone_number || company.email) && (
+                      <Grid item xs={12}>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            color: '#666666',
+                            fontSize: '0.75rem',
+                            mb: 1,
+                            fontFamily: 'Inter, sans-serif'
+                          }}
+                        >
+                          Contact Information
+                        </Typography>
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                          {company.phone_number && (
+                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                              <Phone sx={{ mr: 2, color: '#1976d2', width: 16, height: 16 }} />
+                              <Typography
+                                variant="body1"
+                                sx={{
+                                  fontWeight: 700,
+                                  color: '#1a1a1a',
+                                  fontSize: '0.875rem',
+                                  fontFamily: 'Inter, sans-serif'
+                                }}
+                              >
+                                {company.phone_number}
+                              </Typography>
+                            </Box>
+                          )}
+                          {company.email && (
+                            <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                              <Email sx={{ mr: 2, color: '#1976d2', width: 16, height: 16 }} />
+                              <Typography
+                                variant="body1"
+                                sx={{
+                                  fontWeight: 700,
+                                  color: '#1a1a1a',
+                                  fontSize: '0.875rem',
+                                  fontFamily: 'Inter, sans-serif'
+                                }}
+                              >
+                                {company.email}
+                              </Typography>
+                            </Box>
+                          )}
+                        </Box>
+                      </Grid>
+                    )}
 
                     {company.website && (
                       <Grid item xs={12}>

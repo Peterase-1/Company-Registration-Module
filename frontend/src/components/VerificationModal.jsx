@@ -66,8 +66,9 @@ const VerificationModal = ({
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Typography
-          variant="h5"
+          component="div"
           sx={{
+            fontSize: '1.5rem',
             fontWeight: 700,
             color: '#1a1a1a',
             textAlign: 'center'

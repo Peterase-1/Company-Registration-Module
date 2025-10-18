@@ -13,7 +13,7 @@ import {
   CircularProgress
 } from '@mui/material'
 import { loginUser } from '../store/slices/authSlice'
-import { toast } from 'react-toastify'
+import toast from 'react-hot-toast'
 
 const TestLogin = () => {
   const dispatch = useDispatch()

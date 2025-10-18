@@ -3,8 +3,6 @@ import { useDispatch, useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import {
-  Container,
-  Paper,
   TextField,
   Button,
   Typography,
@@ -15,9 +13,9 @@ import {
   InputAdornment,
   Link
 } from '@mui/material'
-import { Business, Lock, Email, Visibility, VisibilityOff } from '@mui/icons-material'
+import { Visibility, VisibilityOff } from '@mui/icons-material'
 import { loginUser, clearError } from '../store/slices/authSlice'
-import { toast } from 'react-toastify'
+import toast from 'react-hot-toast'
 
 const Login = () => {
   const dispatch = useDispatch()
@@ -28,18 +26,42 @@ const Login = () => {
   const { register, handleSubmit, formState: { errors } } = useForm()
 
   const onSubmit = async (data) => {
+    if (loading) {
+      console.log('⚠️ Login already in progress, ignoring duplicate submission')
+      return
+    }
+
     try {
+      console.log('📤 Login attempt with data:', data)
       const result = await dispatch(loginUser(data)).unwrap()
+      console.log('✅ Login result:', result)
 
       if (result.token) {
         localStorage.setItem('token', result.token)
+        console.log('🔑 Token stored in localStorage')
       }
 
       toast.success('Login successful!')
-      navigate('/dashboard')
+      console.log('🚀 Navigating to dashboard...')
+
+      // Add a small delay to ensure state is updated
+      setTimeout(() => {
+        navigate('/dashboard')
+      }, 100)
     } catch (error) {
       console.error('❌ Login error:', error)
-      toast.error(error || 'Login failed')
+      console.error('❌ Error details:', error)
+
+      // Prevent page restart by handling errors gracefully
+      if (error?.response?.status === 401) {
+        toast.error('Invalid email or password')
+      } else if (error?.response?.status === 500) {
+        toast.error('Server error. Please try again.')
+      } else if (error?.message?.includes('Network Error')) {
+        toast.error('Network error. Please check your connection.')
+      } else {
+        toast.error(error?.message || 'Login failed')
+      }
     }
   }
 
@@ -48,33 +70,87 @@ const Login = () => {
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: '#f8f9fa' }}>
+    <Box sx={{ minHeight: '100vh', display: 'flex', bgcolor: 'white' }}>
       <Grid container spacing={0} sx={{ minHeight: '100vh' }}>
-        {/* Left Side - Gradient Background */}
+        {/* Left Side - Business Growth Image */}
         <Grid item xs={12} lg={6} sx={{ display: { xs: 'none', lg: 'flex' } }}>
           <Box
             sx={{
               width: '100%',
               height: '100vh',
-              background: 'linear-gradient(180deg, #8e24aa 0%, #7b1fa2 100%)',
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              color: 'white',
-              p: 6
+              p: 6,
+              position: 'relative',
+              overflow: 'hidden'
             }}
           >
-            <Typography
-              variant="h1"
+            {/* Business Growth Image */}
+            <Box
               sx={{
-                fontSize: '4rem',
-                fontWeight: 300,
-                opacity: 0.8,
-                textAlign: 'center'
+                width: '100%',
+                height: '60%',
+                background: 'url("/src/assets/business-growth.png") center/contain no-repeat',
+                backgroundSize: '80%',
+                mb: 4,
+                animation: 'fadeInUp 0.8s ease-out',
+                '@keyframes fadeInUp': {
+                  '0%': {
+                    opacity: 0,
+                    transform: 'translateY(30px)'
+                  },
+                  '100%': {
+                    opacity: 1,
+                    transform: 'translateY(0)'
+                  }
+                }
+              }}
+            />
+
+            {/* Welcome Text */}
+            <Box
+              sx={{
+                textAlign: 'center',
+                animation: 'fadeInUp 0.8s ease-out 0.3s both',
+                '@keyframes fadeInUp': {
+                  '0%': {
+                    opacity: 0,
+                    transform: 'translateY(30px)'
+                  },
+                  '100%': {
+                    opacity: 1,
+                    transform: 'translateY(0)'
+                  }
+                }
               }}
             >
-              IMG Placeholder
-            </Typography>
+              <Typography
+                variant="h4"
+                sx={{
+                  fontSize: '2rem',
+                  fontWeight: 700,
+                  color: '#1976d2',
+                  mb: 2,
+                  fontFamily: 'Inter, sans-serif'
+                }}
+              >
+                Welcome Back!
+              </Typography>
+              <Typography
+                variant="body1"
+                sx={{
+                  fontSize: '1.1rem',
+                  color: '#666',
+                  fontFamily: 'Inter, sans-serif',
+                  maxWidth: '400px',
+                  lineHeight: 1.6
+                }}
+              >
+                Sign in to your company account and continue building your business with us.
+              </Typography>
+            </Box>
           </Box>
         </Grid>
 
@@ -87,46 +163,21 @@ const Login = () => {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              p: 4
+              p: 4,
+              bgcolor: 'white'
             }}
           >
             <Box sx={{ width: '100%', maxWidth: 400 }}>
-              {/* Logo Section */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, justifyContent: 'center', mb: 6 }}>
-                <Box
-                  sx={{
-                    width: 40,
-                    height: 40,
-                    background: '#1976d2',
-                    borderRadius: 2,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
-                  <Business sx={{ width: 24, height: 24, color: 'white' }} />
-                </Box>
-                <Typography
-                  variant="h4"
-                  sx={{
-                    fontSize: '1.5rem',
-                    fontWeight: 700,
-                    color: '#1a1a1a'
-                  }}
-                >
-                  Jobpilot
-                </Typography>
-              </Box>
-
               {/* Title */}
               <Typography
                 variant="h3"
                 sx={{
-                  fontSize: '1.875rem',
+                  fontSize: '1.5rem',
                   fontWeight: 700,
                   color: '#1a1a1a',
-                  mb: 2,
-                  textAlign: 'center'
+                  mb: 4,
+                  textAlign: 'center',
+                  fontFamily: 'Inter, sans-serif'
                 }}
               >
                 Login as a Company
@@ -159,7 +210,8 @@ const Login = () => {
                       fontSize: '0.875rem',
                       fontWeight: 500,
                       color: '#1a1a1a',
-                      mb: 1
+                      mb: 1,
+                      fontFamily: 'Inter, sans-serif'
                     }}
                   >
                     Email ID
@@ -169,6 +221,7 @@ const Login = () => {
                     id="email"
                     autoComplete="email"
                     autoFocus
+                    placeholder="Enter your email"
                     sx={{
                       '& .MuiOutlinedInput-root': {
                         height: '48px',
@@ -199,13 +252,14 @@ const Login = () => {
                 </Box>
 
                 {/* OTP Link */}
-                <Box sx={{ textAlign: 'right' }}>
+                <Box sx={{ textAlign: 'left' }}>
                   <Link
                     href="#"
                     sx={{
                       color: '#1976d2',
                       textDecoration: 'none',
                       fontSize: '0.875rem',
+                      fontFamily: 'Inter, sans-serif',
                       '&:hover': {
                         textDecoration: 'underline'
                       }
@@ -223,7 +277,8 @@ const Login = () => {
                       fontSize: '0.875rem',
                       fontWeight: 500,
                       color: '#1a1a1a',
-                      mb: 1
+                      mb: 1,
+                      fontFamily: 'Inter, sans-serif'
                     }}
                   >
                     Enter your password
@@ -287,6 +342,7 @@ const Login = () => {
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: 1,
+                      fontFamily: 'Inter, sans-serif',
                       '&:hover': {
                         textDecoration: 'underline'
                       }
@@ -308,6 +364,7 @@ const Login = () => {
                     textTransform: 'none',
                     fontSize: '1rem',
                     fontWeight: 500,
+                    fontFamily: 'Inter, sans-serif',
                     '&:hover': {
                       backgroundColor: '#1565c0'
                     },
@@ -329,7 +386,8 @@ const Login = () => {
                     variant="body2"
                     sx={{
                       fontSize: '0.875rem',
-                      color: '#666'
+                      color: '#666',
+                      fontFamily: 'Inter, sans-serif'
                     }}
                   >
                     Don't have an account ?{' '}
@@ -340,6 +398,7 @@ const Login = () => {
                         color: '#1976d2',
                         textDecoration: 'none',
                         fontWeight: 500,
+                        fontFamily: 'Inter, sans-serif',
                         '&:hover': {
                           textDecoration: 'underline'
                         }

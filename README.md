@@ -88,7 +88,7 @@ company-registration-module/
 └── assets/                  # Project assets and images
 ```
 
-## 🛠️ Technology Stack
+## Technology Stack
 
 ### Frontend
 - **React 18** - UI framework
@@ -145,7 +145,7 @@ npm run test:coverage    # Coverage report
 npm run test:integration # Integration tests
 ```
 
-## 🚀 Features
+## Features
 
 ### Implemented
 - **User Authentication** - Registration, login, JWT tokens
@@ -234,6 +234,3 @@ For support and questions:pasegid@gmail.com
 - Review the test files for examples
 - Create an issue for bugs or feature requests
 
----
-
-**Built with ❤️ for BlueStock FinTech Internship**

@@ -2,7 +2,7 @@
 
 A comprehensive full-stack application for company registration, profile management, and verification system with Firebase authentication, PostgreSQL database, and Cloudinary image storage.
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 - Node.js 18+
@@ -55,7 +55,7 @@ A comprehensive full-stack application for company registration, profile managem
    npm run dev
    ```
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 company-registration-module/
@@ -108,7 +108,7 @@ company-registration-module/
 - **JWT** - Token authentication
 - **Jest & Supertest** - Testing
 
-## 📚 Documentation
+## Documentation
 
 ### Setup Guides
 - [Database Setup](docs/setup/DATABASE_SETUP_QUICK.md)
@@ -126,7 +126,7 @@ company-registration-module/
 - [Project Status](docs/deployment/PROJECT_STATUS.md)
 - [Next Steps](docs/deployment/NEXT_STEPS.md)
 
-## 🧪 Testing
+## Testing
 
 ### Frontend Tests
 ```bash
@@ -147,7 +147,7 @@ npm run test:integration # Integration tests
 
 ## 🚀 Features
 
-### ✅ Implemented
+### Implemented
 - **User Authentication** - Registration, login, JWT tokens
 - **Company Registration** - Multi-step company profile creation
 - **Profile Management** - Update company information
@@ -156,12 +156,12 @@ npm run test:integration # Integration tests
 - **Responsive Design** - Mobile-friendly interface
 - **Testing Suite** - Comprehensive test coverage
 
-### 🔄 In Progress
+### In Progress
 - **Email Verification** - Firebase email verification
 - **Mobile Verification** - Phone number verification
 - **Advanced Features** - Additional company features
 
-## 📊 API Endpoints
+## API Endpoints
 
 ### Authentication
 - `POST /api/auth/register` - User registration
@@ -176,7 +176,7 @@ npm run test:integration # Integration tests
 - `PUT /api/company/profile` - Update company profile
 - `POST /api/company/upload-image` - Upload images
 
-## 🔧 Development
+## Development
 
 ### Code Quality
 - ESLint configuration for code linting
@@ -189,7 +189,7 @@ npm run test:integration # Integration tests
 - Pull requests for code review
 - Automated testing on commits
 
-## 📈 Performance
+## Performance
 
 ### Frontend
 - Code splitting with React.lazy
@@ -203,7 +203,7 @@ npm run test:integration # Integration tests
 - Cloudinary image optimization
 - Error handling middleware
 
-## 🛡️ Security
+## Security
 
 - JWT token authentication
 - Password hashing with bcrypt
@@ -211,14 +211,14 @@ npm run test:integration # Integration tests
 - CORS configuration
 - Helmet security headers
 
-## 📱 Mobile Support
+## Mobile Support
 
 - Responsive design
 - Touch-friendly interface
 - Mobile-optimized forms
 - Progressive Web App features
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch
@@ -226,13 +226,10 @@ npm run test:integration # Integration tests
 4. Add tests for new features
 5. Submit a pull request
 
-## 📄 License
 
-This project is licensed under the MIT License.
+## Support
 
-## 🆘 Support
-
-For support and questions:
+For support and questions:pasegid@gmail.com
 - Check the documentation in `docs/`
 - Review the test files for examples
 - Create an issue for bugs or feature requests
